@@ -108,21 +108,25 @@
 }
 
 @layer components {
-  /* Frosted panel — SURFACES.glass.panelBg/panelBorder (sidebar, list panel). */
+  /*
+   * Frosted panel — SURFACES.glass.panelBg/panelBorder (sidebar, list panel).
+   * The source never uses backdrop-filter anywhere — its "glass" look is
+   * purely a translucent (0.85 opacity) white fill over the mesh background
+   * plus a soft shadow, not a frosted blur. An earlier pass added
+   * backdrop-filter here (carried over from an older, superseded prototype);
+   * removed so the surface matches the canonical technique exactly.
+   */
   .glass {
     background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.7);
     box-shadow:
       0 8px 32px var(--glow-soft),
       0 1px 0 rgba(255, 255, 255, 0.8) inset;
   }
 
-  /* SURFACES.glass.textareaBg — inputs and the editor surface. */
+  /* SURFACES.glass.textareaBg — inputs and the editor surface. Same note: no backdrop-filter in the source. */
   .neu {
     background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(4px);
     box-shadow:
       inset 3px 3px 8px var(--glow-soft),
       inset -2px -2px 6px rgba(255, 255, 255, 0.9),

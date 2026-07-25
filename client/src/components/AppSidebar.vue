@@ -1,17 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import {
-  Sparkles,
-  Plus,
-  AlignLeft,
-  Star,
-  Archive,
-  LogOut,
-  ChevronDown,
-  ChevronLeft,
-  Hash,
-  X,
-} from '@lucide/vue';
+import { Sparkles, Plus, LogOut, ChevronDown, ChevronLeft, Hash, X } from '@lucide/vue';
 import { useNotesStore } from '@/stores/notes.js';
 import { useTagsStore } from '@/stores/tags.js';
 import { useAuthStore } from '@/stores/auth.js';
@@ -29,10 +18,12 @@ const auth = useAuthStore();
 
 const tagsExpanded = ref(true);
 
+// No icons here — the canonical nav is text + count only (icons belong to
+// NoteList's compact collapsed-mode segment control, which has no room for text).
 const items = computed(() => [
-  { id: 'all', label: 'All notes', icon: AlignLeft, count: notes.counts.all },
-  { id: 'starred', label: 'Starred', icon: Star, count: notes.counts.starred },
-  { id: 'archived', label: 'Archive', icon: Archive, count: notes.counts.archived },
+  { id: 'all', label: 'All notes', count: notes.counts.all },
+  { id: 'starred', label: 'Starred', count: notes.counts.starred },
+  { id: 'archived', label: 'Archive', count: notes.counts.archived },
 ]);
 
 const initial = computed(() => auth.user?.displayName?.[0]?.toUpperCase() ?? '?');
@@ -94,12 +85,11 @@ async function onDeleteTag(tag) {
           class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-md transition-colors"
           :class="
             notes.view === item.id
-              ? 'text-foreground bg-primary/10 border-primary/15 border font-bold'
-              : 'text-muted-foreground hover:text-foreground border border-transparent font-medium'
+              ? 'text-foreground bg-primary/10 font-bold'
+              : 'text-muted-foreground hover:text-foreground font-medium'
           "
           @click="notes.setView(item.id)"
         >
-          <component :is="item.icon" :size="15" />
           <span class="flex-1 text-left">{{ item.label }}</span>
           <span
             class="rounded-lg px-1.5 py-0.5 text-sm font-semibold"
@@ -125,13 +115,23 @@ async function onDeleteTag(tag) {
         </button>
 
         <ul v-if="tagsExpanded" class="flex flex-col gap-0.5">
-          <li v-for="tag in tags.tags" :key="tag.id" class="group flex items-center rounded-xl">
+          <!--
+            The rounded highlight lives on this row container, not the inner
+            tag button — the delete × is a sibling inside the same box, so it
+            sits within the highlight on hover rather than floating outside it.
+          -->
+          <li
+            v-for="tag in tags.tags"
+            :key="tag.id"
+            class="group flex items-center rounded-xl transition-colors"
+            :class="notes.tagFilter === tag.name ? 'bg-primary/10' : 'hover:bg-black/[0.04]'"
+          >
             <button
               type="button"
-              class="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-base transition-colors"
+              class="flex min-w-0 flex-1 items-center gap-2 rounded-xl py-2 pr-1 pl-3 text-base transition-colors"
               :class="
                 notes.tagFilter === tag.name
-                  ? 'bg-primary/10 text-primary font-semibold'
+                  ? 'text-primary font-semibold'
                   : 'text-muted-foreground hover:text-foreground font-normal'
               "
               @click="notes.setTagFilter(tag.name)"
@@ -144,7 +144,7 @@ async function onDeleteTag(tag) {
               type="button"
               :aria-label="`Delete tag ${tag.name}`"
               title="Delete tag"
-              class="text-muted-foreground hover:text-destructive shrink-0 rounded-lg p-1.5 opacity-0 transition-opacity group-hover:opacity-100"
+              class="text-muted-foreground hover:text-destructive mr-1 shrink-0 rounded-lg p-1.5 opacity-0 transition-opacity group-hover:opacity-100"
               @click="onDeleteTag(tag)"
             >
               <X :size="11" />

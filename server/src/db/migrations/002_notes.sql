@@ -1,6 +1,6 @@
 -- Phase 2: notes.
--- `category_id` arrives in Phase 4 (ALTER TABLE ADD COLUMN) once `categories`
--- exists; `note_tags` arrives in Phase 3. Timestamps are epoch milliseconds.
+-- `note_tags` arrives in Phase 3. Categories were dropped from scope, so notes
+-- carry no category column. Timestamps are epoch milliseconds.
 
 CREATE TABLE notes (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

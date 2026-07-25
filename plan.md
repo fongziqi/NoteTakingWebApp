@@ -38,7 +38,7 @@ Auth: multi-user, per-note ownership. Team: solo (one person wearing all hats).
 | DB access  | `sqlite3` + the `sqlite` promise wrapper, hand-written SQL, plus a tiny migration runner | Every query is genuinely `await`-ed, satisfying the JS-focus criterion end to end. Cost: `sqlite3` drags in an old `node-gyp`/`tar` install-time chain (audit noise, not runtime risk) |
 | Migrations | Numbered `.sql` files in `server/src/db/migrations/`, tracked in a `_migrations` table   | Reproducible schema without a heavyweight tool; each file applies in its own transaction |
 | Vue        | Vue 3 + Vite + Composition API + `<script setup>`                                       | Fastest dev loop, smallest mental overhead                                  |
-| State      | Pinia (one store per entity: `notes`, `tags`, `categories`, `auth`)                     | Official, minimal boilerplate, testable in isolation                        |
+| State      | Pinia (one store per entity: `notes`, `tags`, `auth`)                                   | Official, minimal boilerplate, testable in isolation                        |
 | Auth       | Email + password (bcrypt), httpOnly session cookie, server-side session table           | Simpler and safer in a browser app than hand-rolled JWT storage             |
 | Validation | `zod` schemas at the route boundary, shared shape names with the frontend               | One source of truth for request shape; clean 422 errors                     |
 | Routing    | Vue Router with a `requiresAuth` meta guard                                             | Standard                                                                    |
@@ -63,7 +63,7 @@ Repo root is this directory. `✓` marks what Phase 0 built.
 │   │   ├── router/              ✓
 │   │   ├── styles/index.css     ✓ Tailwind v4 + forest tokens
 │   │   ├── api/                 ✓ http.js + one module per resource
-│   │   ├── stores/              — auth.js notes.js tags.js categories.js
+│   │   ├── stores/              ✓ auth.js notes.js tags.js
 │   │   ├── components/          — NoteList.vue NoteEditor.vue TagPicker.vue …
 │   │   ├── views/               ✓ HomeView (Phase 0 shell) → LoginView NotesView ArchiveView
 │   │   └── composables/         — useSearch, useDebounce
@@ -75,7 +75,7 @@ Repo root is this directory. `✓` marks what Phase 0 built.
     │   ├── config.js            ✓ the only reader of process.env
     │   ├── lib/ApiError.js      ✓ the one deliberate error type
     │   ├── middleware/          ✓ error.js  — auth.js validate.js
-    │   ├── routes/              ✓ health.js — auth.js notes.js tags.js categories.js
+    │   ├── routes/              ✓ health.js auth.js notes.js tags.js
     │   ├── services/            — business logic, no req/res in here
     │   └── db/                  ✓ connection.js migrate.js migrations/*.sql
     └── tests/                   ✓
@@ -90,8 +90,7 @@ Repo root is this directory. `✓` marks what Phase 0 built.
 ```sql
 users        (id PK, email UNIQUE, password_hash, display_name, created_at)
 sessions     (id PK, user_id FK, expires_at, created_at)
-categories   (id PK, user_id FK, name, created_at, UNIQUE(user_id, name))
-notes        (id PK, user_id FK, category_id FK NULL, title, body,
+notes        (id PK, user_id FK, title, body,
               color_from, color_to, starred INT, archived INT,
               created_at, updated_at)
 tags         (id PK, user_id FK, name, UNIQUE(user_id, name))
@@ -119,27 +118,22 @@ POST   /auth/login           {email, password}              → 200 {user} + Set
 POST   /auth/logout                                         → 204
 GET    /auth/me                                             → 200 {user} | 401
 
-GET    /notes?view=all|starred|archived&tag=&category=&q=&limit=&offset=
-POST   /notes                {title, body, categoryId?, tags?[]} → 201
+GET    /notes?view=all|starred|archived&tag=&q=&limit=&offset=
+POST   /notes                {title, body, tags?[]} → 201
 GET    /notes/:id
-PATCH  /notes/:id            partial: title body starred archived categoryId tags
+PATCH  /notes/:id            partial: title body starred archived tags
 DELETE /notes/:id                                           → 204
 
 GET    /tags                                                → with note counts
 POST   /tags                 {name}
 DELETE /tags/:id
-
-GET    /categories
-POST   /categories           {name}
-PATCH  /categories/:id       {name}
-DELETE /categories/:id
 ```
 
 Rules:
 
 - Plural nouns, no verbs in paths. Nesting only for true containment.
 - `PATCH` is partial and idempotent per field; `PUT` is not used.
-- Status codes: 200 read, 201 create (+`Location`), 204 empty, 400 malformed, 401 unauthenticated, 403 authenticated-but-not-owner, 404 missing, 409 conflict (duplicate tag/category name), 422 validation failure, 500 unexpected.
+- Status codes: 200 read, 201 create (+`Location`), 204 empty, 400 malformed, 401 unauthenticated, 403 authenticated-but-not-owner, 404 missing, 409 conflict (duplicate tag name), 422 validation failure, 500 unexpected.
 - Every error response is `{ error: { code, message, details? } }` — one shape, always.
 - List endpoints return `{ data: [...], meta: { total, limit, offset } }`.
 - Filtering, sorting, and paging live in the query string; defaults `limit=50`, `sort=-updated_at`.
@@ -202,8 +196,11 @@ notes migration → list/create/read/patch/delete with ownership → tests → n
 **Phase 3 — Tags slice** — ✅ **done** (164 tests green; verified end-to-end in the browser)
 tags + note_tags → tag endpoints, tag attach/detach on notes, counts → tests → tag sidebar, autocomplete picker, `#tag` search dropdown.
 
-**Phase 4 — Categories slice**
-categories → endpoints → tests → category list + assignment in the editor.
+**Phase 4 — Categories slice** — ❌ **dropped from scope** (decision, 2026-07-26)
+Tags cover the organising need on their own, so categories were cut rather than
+built. Nothing depends on them: the `categories` table, `notes.category_id`, the
+`/categories` endpoints and the `category=` filter are all removed from the
+schema and contract below.
 
 **Phase 5 — Views & search**
 `view=` and `q=` filters server-side, paging → tests → starred/archive segment control, search wiring, empty states.

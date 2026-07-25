@@ -30,7 +30,7 @@ const listQuerySchema = z.object({
   tag: z.string().trim().min(1).max(40).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
-  // `q` search and the `category` filter arrive in Phases 4–5.
+  // `q` search arrives in Phase 5.
 });
 
 const createSchema = z.object({

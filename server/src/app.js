@@ -51,7 +51,7 @@ export function createApp({ rateLimit: enableRateLimit = config.env !== 'test' }
   app.use('/api', notesRouter);
   app.use('/api', tagsRouter);
 
-  // Route slices land here: categories.
+  // Further route slices mount here.
 
   app.use(notFound);
   app.use(errorHandler);

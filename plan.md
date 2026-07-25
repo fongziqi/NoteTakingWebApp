@@ -18,7 +18,8 @@ Auth: multi-user, per-note ownership. Team: solo (one person wearing all hats).
 | Note colors     | **Resolved by the design** — a **fixed palette of 5 gradient presets**, each stored as `color_from`/`color_to` (see `design/README.md`). New notes pick one at random.                                                                                                                                                                                   |
 | Language        | **Plain JavaScript** (ES modules) on both frontend and backend — no TypeScript.                                                                                                                                                                                                                                                                          |
 | UI design       | Imported from Claude Design into `design/` — glassmorphic **"Marginalia"** prototype (React ref → translate to Vue). Applied tweaks in `design/config.md`: **forest** theme (palette **locked**: primary `#2f7d55`, accent `#6ba368`), glass surface, playful motion, editor container on, scale 0.8, sidebar 190px, list 260px, editor max-width 640px. |
-| Tailwind?       | **Open** — the prototype is Tailwind-heavy. Decide whether the Vue client adds Tailwind or ports styles to scoped CSS (see §7).                                                                                                                                                                                                                          |
+| Styling         | **Tailwind v4** in the client (CSS-first `@theme`, no config file) — matches the design source, which already used v4 syntax. Forest tokens live in `client/src/styles/index.css`; `.glass` / `.neu` / `.brand-fill` are the shared surface primitives.                                                                                                   |
+| Scale mechanism | `html { font-size: 12.8px }` (0.8 × 16). Every rem-based Tailwind utility scales from it; the three fixed pixel widths are deliberately exempt.                                                                                                                                                                                                          |
 
 **JS focus (evaluation criterion):** the code must demonstrate solid modern JavaScript fundamentals. Concretely:
 
@@ -34,8 +35,8 @@ Auth: multi-user, per-note ownership. Team: solo (one person wearing all hats).
 
 | Area       | Decision                                                                                | Why                                                                         |
 | ---------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| DB access  | `better-sqlite3` + hand-written SQL, plus a tiny migration runner                       | Synchronous, zero-config, no ORM to learn; SQL stays visible and debuggable |
-| Migrations | Numbered `.sql` files in `server/db/migrations/`, tracked in a `_migrations` table      | Reproducible schema without a heavyweight tool                              |
+| DB access  | `sqlite3` + the `sqlite` promise wrapper, hand-written SQL, plus a tiny migration runner | Every query is genuinely `await`-ed, satisfying the JS-focus criterion end to end. Cost: `sqlite3` drags in an old `node-gyp`/`tar` install-time chain (audit noise, not runtime risk) |
+| Migrations | Numbered `.sql` files in `server/src/db/migrations/`, tracked in a `_migrations` table   | Reproducible schema without a heavyweight tool; each file applies in its own transaction |
 | Vue        | Vue 3 + Vite + Composition API + `<script setup>`                                       | Fastest dev loop, smallest mental overhead                                  |
 | State      | Pinia (one store per entity: `notes`, `tags`, `categories`, `auth`)                     | Official, minimal boilerplate, testable in isolation                        |
 | Auth       | Email + password (bcrypt), httpOnly session cookie, server-side session table           | Simpler and safer in a browser app than hand-rolled JWT storage             |
@@ -47,28 +48,37 @@ Auth: multi-user, per-note ownership. Team: solo (one person wearing all hats).
 
 ## 2. Repository layout
 
+Repo root is this directory. `✓` marks what Phase 0 built.
+
 ```
-noted/
-├── plan.md
-├── package.json                # workspaces: client, server
+.
+├── plan.md                      ✓
+├── package.json                 ✓ workspaces: client, server
+├── eslint.config.js             ✓
+├── .nvmrc  .env.example         ✓
+├── design/                      ✓ imported Claude Design reference
 ├── client/
 │   ├── src/
-│   │   ├── main.js, App.vue, router/
-│   │   ├── stores/              # auth.js notes.js tags.js categories.js
-│   │   ├── api/                 # http.js + one module per resource
-│   │   ├── components/          # NoteList.vue NoteEditor.vue TagPicker.vue …
-│   │   ├── views/               # LoginView NotesView ArchiveView
-│   │   └── composables/         # useSearch, useDebounce
-│   └── tests/
+│   │   ├── main.js, App.vue     ✓
+│   │   ├── router/              ✓
+│   │   ├── styles/index.css     ✓ Tailwind v4 + forest tokens
+│   │   ├── api/                 ✓ http.js + one module per resource
+│   │   ├── stores/              — auth.js notes.js tags.js categories.js
+│   │   ├── components/          — NoteList.vue NoteEditor.vue TagPicker.vue …
+│   │   ├── views/               ✓ HomeView (Phase 0 shell) → LoginView NotesView ArchiveView
+│   │   └── composables/         — useSearch, useDebounce
+│   └── tests/                   ✓
 └── server/
     ├── src/
-    │   ├── index.js             # boot only
-    │   ├── app.js               # express app (exported for tests)
-    │   ├── middleware/          # auth.js error.js validate.js
-    │   ├── routes/              # auth.js notes.js tags.js categories.js
-    │   ├── services/            # business logic, no req/res in here
-    │   └── db/                  # connection.js migrate.js migrations/*.sql
-    └── tests/
+    │   ├── index.js             ✓ boot only
+    │   ├── app.js               ✓ express app (exported for tests)
+    │   ├── config.js            ✓ the only reader of process.env
+    │   ├── lib/ApiError.js      ✓ the one deliberate error type
+    │   ├── middleware/          ✓ error.js  — auth.js validate.js
+    │   ├── routes/              ✓ health.js — auth.js notes.js tags.js categories.js
+    │   ├── services/            — business logic, no req/res in here
+    │   └── db/                  ✓ connection.js migrate.js migrations/*.sql
+    └── tests/                   ✓
 ```
 
 **Rule:** routes parse and validate → services decide → db layer touches SQL. No SQL in routes, no `req`/`res` in services.
@@ -143,7 +153,7 @@ Rules:
 **Server**
 
 - `app.js` exports the app; `index.js` only calls `listen()` — so tests import the app directly.
-- All async route handlers wrapped so rejections reach one central error middleware. No `try/catch` noise in routes.
+- Express 5 forwards rejected promises from async handlers to the error middleware natively, so no `asyncHandler` wrapper and no `try/catch` noise in routes.
 - Validate with zod before touching the DB; return 422 with field-level `details`.
 - Parameterised statements only — never string-concatenate SQL.
 - Multi-step writes (note + tags) run inside a single transaction.
@@ -215,8 +225,7 @@ Migration committed · endpoints match the contract · validation + ownership en
 ## 7. Open items to decide later
 
 - **Per-note gradients under forest** — keep the rainbow 5 (current default), or re-tune to greens (`design/config.md`).
-- **Tailwind vs scoped CSS** — the imported prototype is Tailwind-heavy; decide the client's styling approach before the UI slices.
-- **Global scale mechanism** — how `scale: 0.8` is applied (root font-size vs token scale vs transform).
+- **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
 - Deployment target (single VPS vs. Fly/Render) — affects nothing above.
 - Attachments/images (would add a `files` table + upload route).
 - Full-text search (SQLite FTS5) if `LIKE` gets slow past a few thousand notes.

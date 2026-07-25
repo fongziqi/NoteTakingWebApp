@@ -35,18 +35,22 @@
   --radius-glass: 1rem;
 
   /*
-   * Exact type scale (design/config.md "Type scale"). fontScale (0.8) in the
-   * source multiplies ONLY these text sizes — never spacing, icons, or
-   * radius, which stay at Tailwind's ordinary unscaled values. This is why
-   * there's no root font-size override here: scaling the root would shrink
-   * spacing too, which the source never does.
+   * Type scale (design/config.md "Type scale"). `fontScale` in the source
+   * multiplies ONLY these text sizes — never spacing, icons, or radius,
+   * which stay at Tailwind's ordinary unscaled values. This is why there's
+   * no root font-size override here: scaling the root would shrink spacing
+   * too, which the source never does.
+   *
+   * fontScale set to 1.0 here (up from the source's default 0.8, still
+   * within its own supported 0.8–1.4 range) — the default read too small
+   * for comfortable reading at normal desktop zoom; 1.2 then read too big.
    */
-  --text-xs: 7.2px; /* szXs  — tag chips on note-list rows */
-  --text-sm: 8.4px; /* szSm  — muted meta, counts, footer */
-  --text-base: 9.6px; /* szMd  — body default: brand, buttons, search input, dialog body */
-  --text-md: 10.4px; /* szLg  — nav labels, editor body/textarea */
-  --text-xl: 12px; /* szXl  — dialog title */
-  --text-title: 19.2px; /* szTitle — editor title input only */
+  --text-xs: 9px; /* szXs  — tag chips on note-list rows */
+  --text-sm: 10.5px; /* szSm  — muted meta, counts, footer */
+  --text-base: 12px; /* szMd  — body default: brand, buttons, search input, dialog body */
+  --text-md: 13px; /* szLg  — nav labels, editor body/textarea */
+  --text-xl: 15px; /* szXl  — dialog title */
+  --text-title: 24px; /* szTitle — editor title input only */
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, monospace;

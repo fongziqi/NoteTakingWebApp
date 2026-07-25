@@ -17,7 +17,7 @@ pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 | **surface** | `glass` | exact tokens below |
 | **motion** | `playful` | exact curve/timing below |
 | **editorContainer** | `true` | file's own default is `false`; we override on |
-| **fontScale** | `0.8` | **is** the file's default — not a shrink from 1.0, just its baseline. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
+| **fontScale** | `1.0` (was `0.8`) | `0.8` **is** the file's own default (its baseline, not a shrink from 1.0). Bumped on 2026-07-26 for readability — tried `1.2` first, too big, settled on `1.0`. Still within the schema's own supported range (`min:0.8, max:1.4`), so this is a supported tweak value, not a fidelity deviation. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
 | **sidebarWidth** | `190` px | file's own default |
 | **listWidth** | `260` px | file's own default |
 | **editorMaxWidth** | `640` px | file's own default |
@@ -63,23 +63,27 @@ entrance: card/dialog mount animations enabled (cardIn, popIn keyframes)
 ## Type scale (exact — this is the reconciliation the earlier "scale: 0.8"
 tweak was approximating)
 
-`fontScale` multiplies **only** these base sizes — nothing else:
+`fontScale` multiplies **only** these base sizes — nothing else. **Now set
+to 1.0** (2026-07-26, "make the overall font larger" — `1.2` was tried first
+and found too big). The file's own default of 0.8 is shown alongside for
+reference:
 
-| Token | Base × 0.8 | Used for |
-| --- | --- | --- |
-| `szXs` | 9 → **7.2px** | tag chips on note-list rows |
-| `szSm` | 10.5 → **8.4px** | muted meta text, counts, footer |
-| `szMd` | 12 → **9.6px** | body text default: brand name, nav labels' companion sizes, buttons, search input, dialog body |
-| `szLg` | 13 → **10.4px** | nav item labels, editor body/textarea (line-height 1.7) |
-| `szXl` | 15 → **12px** | dialog title |
-| `szTitle` | 24 → **19.2px** | editor title input, weight 800 |
+| Token | Base | × 0.8 (file default) | × 1.0 (current) | Used for |
+| --- | --- | --- | --- | --- |
+| `szXs` | 9 | 7.2px | **9px** | tag chips on note-list rows |
+| `szSm` | 10.5 | 8.4px | **10.5px** | muted meta text, counts, footer |
+| `szMd` | 12 | 9.6px | **12px** | body text default: brand name, buttons, search input, dialog body |
+| `szLg` | 13 | 10.4px | **13px** | nav item labels, editor body/textarea (line-height 1.7) |
+| `szXl` | 15 | 12px | **15px** | dialog title |
+| `szTitle` | 24 | 19.2px | **24px** | editor title input, weight 800 |
 
 Icons, padding, gap, and border-radius are **fixed literal px** in the source
-— confirmed not to pass through `fontScale`. **Decision:** our root
-`font-size: 12.8px` mechanism (Phase 0) scaled *everything* uniformly and is
-being retired — replaced with named text-size tokens matching the table
-above, applied only to text. Spacing/icon/radius utility classes revert to
-their ordinary (unscaled) values.
+— confirmed not to pass through `fontScale`, and unaffected by this bump.
+**Decision:** the earlier root `font-size: 12.8px` mechanism (Phase 0) scaled
+*everything* uniformly and was retired — replaced with named text-size
+tokens (`--text-xs/sm/base/md/xl/title` in `client/src/styles/index.css`)
+applied only to text. Spacing/icon/radius utility classes stay at their
+ordinary (unscaled) Tailwind values regardless of `fontScale`.
 
 ## Decisions confirmed 2026-07-26
 

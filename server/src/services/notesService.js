@@ -46,29 +46,46 @@ const TAG_FILTER = `AND EXISTS (
   WHERE nt.note_id = notes.id AND t.name = ?
 )`;
 
+/**
+ * Escapes SQLite's LIKE wildcards (`%`, `_`) in user input so a search for
+ * "50%" or "under_score" matches literally instead of as a pattern.
+ */
+const escapeLike = (value) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+const SEARCH_FILTER = 'AND (title LIKE ? ESCAPE \'\\\' OR body LIKE ? ESCAPE \'\\\')';
+
 export async function listNotes(
   db,
   userId,
-  { view = 'all', tag, limit = DEFAULT_LIMIT, offset = 0 } = {},
+  { view = 'all', tag, q, limit = DEFAULT_LIMIT, offset = 0 } = {},
 ) {
   const filter = viewClause(view);
   const normalisedTag = tag ? normaliseTag(tag) : null;
   const tagClause = normalisedTag ? TAG_FILTER : '';
-  const tagParams = normalisedTag ? [normalisedTag] : [];
+
+  const trimmedQuery = q?.trim();
+  const searchClause = trimmedQuery ? SEARCH_FILTER : '';
+  const searchPattern = trimmedQuery ? `%${escapeLike(trimmedQuery)}%` : null;
+
+  // Order matters: these are positional parameters, matched to the clauses above.
+  const params = [
+    ...(normalisedTag ? [normalisedTag] : []),
+    ...(searchPattern ? [searchPattern, searchPattern] : []),
+  ];
 
   const { total } = await db.get(
-    `SELECT COUNT(*) AS total FROM notes WHERE user_id = ? ${filter} ${tagClause}`,
+    `SELECT COUNT(*) AS total FROM notes WHERE user_id = ? ${filter} ${tagClause} ${searchClause}`,
     userId,
-    ...tagParams,
+    ...params,
   );
 
   const rows = await db.all(
     `SELECT * FROM notes
-     WHERE user_id = ? ${filter} ${tagClause}
+     WHERE user_id = ? ${filter} ${tagClause} ${searchClause}
      ORDER BY updated_at DESC, id DESC
      LIMIT ? OFFSET ?`,
     userId,
-    ...tagParams,
+    ...params,
     limit,
     offset,
   );

@@ -28,9 +28,9 @@ const tagListSchema = z
 const listQuerySchema = z.object({
   view: z.enum(['all', 'starred', 'archived']).default('all'),
   tag: z.string().trim().min(1).max(40).optional(),
+  q: z.string().trim().min(1).max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
-  // `q` search arrives in Phase 5.
 });
 
 const createSchema = z.object({
@@ -51,8 +51,8 @@ const patchSchema = z
 
 notesRouter.get('/notes', validate(listQuerySchema, 'query'), async (req, res) => {
   const db = await getDb();
-  const { view, tag, limit, offset } = req.query;
-  res.json(await listNotes(db, req.user.id, { view, tag, limit, offset }));
+  const { view, tag, q, limit, offset } = req.query;
+  res.json(await listNotes(db, req.user.id, { view, tag, q, limit, offset }));
 });
 
 notesRouter.post('/notes', validate(createSchema), async (req, res) => {

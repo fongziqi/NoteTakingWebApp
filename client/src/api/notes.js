@@ -9,7 +9,7 @@ const query = (params) => {
 };
 
 export const notesApi = {
-  list: (params = {}) => http.get(`/notes${query(params)}`),
+  list: (params = {}, options) => http.get(`/notes${query(params)}`, options),
   get: (id) => http.get(`/notes/${id}`),
   create: (payload) => http.post('/notes', payload),
   update: (id, patch) => http.patch(`/notes/${id}`, patch),

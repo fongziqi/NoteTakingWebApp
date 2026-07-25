@@ -178,7 +178,8 @@ describe('notes store — views', () => {
     await store.setView('archived');
 
     expect(store.view).toBe('archived');
-    expect(notesApi.list).toHaveBeenCalledWith({ view: 'archived' });
+    // Second argument carries the AbortSignal used to cancel superseded fetches.
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'archived' }, expect.anything());
   });
 
   it('ignores a switch to the view already active', async () => {
@@ -201,5 +202,106 @@ describe('notes store — views', () => {
     expect(store.notes).toEqual([]);
     expect(store.selectedId).toBeNull();
     expect(store.view).toBe('all');
+  });
+});
+
+describe('notes store — search', () => {
+  it('passes the trimmed query to the server', async () => {
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('  hello world  ');
+
+    expect(store.searchQuery).toBe('hello world');
+    expect(notesApi.list).toHaveBeenCalledWith(
+      { view: 'all', q: 'hello world' },
+      expect.anything(),
+    );
+  });
+
+  it('omits q entirely once the search is cleared', async () => {
+    const store = useNotesStore();
+    await store.setSearchQuery('hello');
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('');
+
+    expect(store.searchQuery).toBe('');
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all' }, expect.anything());
+  });
+
+  it('combines the search query with an active tag filter', async () => {
+    const store = useNotesStore();
+    await store.setTagFilter('philosophy');
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('attention');
+
+    expect(notesApi.list).toHaveBeenCalledWith(
+      { view: 'all', tag: 'philosophy', q: 'attention' },
+      expect.anything(),
+    );
+  });
+
+  it('drops the search query when the view changes', async () => {
+    const store = useNotesStore();
+    await store.setSearchQuery('attention');
+
+    await store.setView('archived');
+
+    expect(store.searchQuery).toBe('');
+  });
+
+  it('reset clears the search query too', async () => {
+    const store = useNotesStore();
+    await store.setSearchQuery('attention');
+
+    store.reset();
+
+    expect(store.searchQuery).toBe('');
+  });
+});
+
+describe('notes store — request cancellation', () => {
+  it('a slower earlier fetch does not clobber a faster later one', async () => {
+    const store = useNotesStore();
+    let resolveFirst;
+    let resolveSecond;
+    notesApi.list
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveSecond = resolve)));
+
+    const first = store.setSearchQuery('first');
+    const second = store.setSearchQuery('second');
+
+    // Resolve out of order: the later request's response arrives first.
+    resolveSecond(listOf([makeNote({ id: 2, title: 'second result' })]));
+    await second;
+    resolveFirst(listOf([makeNote({ id: 1, title: 'first result' })]));
+    await first;
+
+    expect(store.notes.map((note) => note.title)).toEqual(['second result']);
+    expect(store.searchQuery).toBe('second');
+  });
+
+  it('discards an aborted, superseded request without surfacing an error', async () => {
+    const store = useNotesStore();
+    let rejectFirst;
+    notesApi.list
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectFirst = reject)))
+      .mockResolvedValueOnce(listOf([makeNote({ id: 2, title: 'second result' })]));
+
+    const first = store.setSearchQuery('first');
+    const second = store.setSearchQuery('second');
+    await second;
+
+    const abortError = new Error('The operation was aborted.');
+    abortError.name = 'AbortError';
+    rejectFirst(abortError);
+    await first;
+
+    expect(store.error).toBe('');
+    expect(store.notes.map((note) => note.title)).toEqual(['second result']);
   });
 });

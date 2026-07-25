@@ -86,7 +86,11 @@ describe('notes store — tag filtering', () => {
     await store.setTagFilter('philosophy');
 
     expect(store.tagFilter).toBe('philosophy');
-    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all', tag: 'philosophy' });
+    // Second argument carries the AbortSignal used to cancel superseded fetches.
+    expect(notesApi.list).toHaveBeenCalledWith(
+      { view: 'all', tag: 'philosophy' },
+      expect.anything(),
+    );
   });
 
   it('clears the filter when the active tag is clicked again', async () => {
@@ -105,7 +109,7 @@ describe('notes store — tag filtering', () => {
     await store.setView('archived');
 
     expect(store.tagFilter).toBeNull();
-    expect(notesApi.list).toHaveBeenLastCalledWith({ view: 'archived' });
+    expect(notesApi.list).toHaveBeenLastCalledWith({ view: 'archived' }, expect.anything());
   });
 
   it('still refetches when re-selecting the current view to clear a tag', async () => {

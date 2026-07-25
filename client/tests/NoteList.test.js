@@ -1,13 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
 
 vi.mock('@/api/notes.js', () => ({
   notesApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
 }));
+vi.mock('@/api/tags.js', () => ({
+  tagsApi: { list: vi.fn(), create: vi.fn(), remove: vi.fn() },
+}));
 
 const { notesApi } = await import('@/api/notes.js');
+const { tagsApi } = await import('@/api/tags.js');
 const { useNotesStore } = await import('@/stores/notes.js');
+const { useTagsStore } = await import('@/stores/tags.js');
 const { default: NoteList } = await import('@/components/NoteList.vue');
 
 const makeNote = (overrides = {}) => ({
@@ -136,5 +141,149 @@ describe('NoteList', () => {
     notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
     await store.fetchNotes();
     expect(mount(NoteList).text()).toContain('2 notes');
+  });
+});
+
+describe('NoteList — search', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('debounces text input before querying the store', async () => {
+    vi.useFakeTimers();
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.fetchNotes();
+    const wrapper = mount(NoteList);
+    notesApi.list.mockClear();
+
+    const input = wrapper.get('input[aria-label="Search notes"]');
+    await input.setValue('h');
+    await input.setValue('he');
+    await input.setValue('hel');
+    expect(notesApi.list).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(notesApi.list).toHaveBeenCalledTimes(1);
+    expect(store.searchQuery).toBe('hel');
+  });
+
+  it('flushes the debounce immediately on Enter', async () => {
+    vi.useFakeTimers();
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.fetchNotes();
+    const wrapper = mount(NoteList);
+    notesApi.list.mockClear();
+
+    const input = wrapper.get('input[aria-label="Search notes"]');
+    await input.setValue('hello');
+    await input.trigger('keydown', { key: 'Enter' });
+
+    expect(notesApi.list).toHaveBeenCalledTimes(1);
+    expect(store.searchQuery).toBe('hello');
+  });
+
+  it('shows a chip for the active search and clears it on click', async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.setSearchQuery('hello');
+
+    const wrapper = mount(NoteList);
+    const chip = wrapper.get('button[title="Clear search"]');
+    expect(chip.text()).toContain('hello');
+
+    await chip.trigger('click');
+    await flushPromises();
+
+    expect(store.searchQuery).toBe('');
+  });
+
+  it('shows a search-specific empty message when nothing matches', async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.setSearchQuery('nonexistent');
+
+    const wrapper = mount(NoteList);
+
+    expect(wrapper.text()).toContain('No notes match "nonexistent"');
+  });
+
+  it('shows a tag-specific empty message when a tag filter has no matches', async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.setTagFilter('philosophy');
+
+    const wrapper = mount(NoteList);
+
+    expect(wrapper.text()).toContain('No notes tagged #philosophy');
+  });
+});
+
+describe('NoteList — # tag dropdown', () => {
+  beforeEach(async () => {
+    tagsApi.list.mockResolvedValue({
+      data: [
+        { id: 1, name: 'philosophy', noteCount: 2 },
+        { id: 2, name: 'writing', noteCount: 1 },
+      ],
+    });
+    await useTagsStore().fetchTags();
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.fetchNotes();
+  });
+
+  it('shows matching tag suggestions once "#" is typed', async () => {
+    const wrapper = mount(NoteList);
+    const input = wrapper.get('input[aria-label="Search notes"]');
+
+    await input.trigger('focus');
+    await input.setValue('#phi');
+
+    expect(wrapper.text()).toContain('philosophy');
+    expect(wrapper.text()).not.toContain('writing');
+  });
+
+  it('shows no suggestions before "#" is typed', async () => {
+    const wrapper = mount(NoteList);
+    const input = wrapper.get('input[aria-label="Search notes"]');
+
+    await input.trigger('focus');
+    await input.setValue('phi');
+
+    expect(wrapper.findAll('li button').length).toBe(0);
+  });
+
+  it('selecting a suggestion sets the tag filter and clears the box', async () => {
+    const wrapper = mount(NoteList);
+    const input = wrapper.get('input[aria-label="Search notes"]');
+
+    await input.trigger('focus');
+    await input.setValue('#phi');
+    await wrapper.get('li button').trigger('mousedown');
+    await flushPromises();
+
+    expect(store.tagFilter).toBe('philosophy');
+    expect(wrapper.get('input[aria-label="Search notes"]').element.value).toBe('');
+  });
+
+  it('drops a previously committed text search once "#" is typed', async () => {
+    await store.setSearchQuery('hello');
+    const wrapper = mount(NoteList);
+    const input = wrapper.get('input[aria-label="Search notes"]');
+
+    await input.setValue('#');
+    await flushPromises();
+
+    expect(store.searchQuery).toBe('');
+  });
+
+  it('never sends "#phi" itself as a text search', async () => {
+    const wrapper = mount(NoteList);
+    const input = wrapper.get('input[aria-label="Search notes"]');
+    notesApi.list.mockClear();
+
+    await input.trigger('focus');
+    await input.setValue('#phi');
+    await flushPromises();
+
+    // No prior search was active, so entering tag mode changes nothing server-side.
+    expect(notesApi.list).not.toHaveBeenCalled();
   });
 });

@@ -202,8 +202,8 @@ built. Nothing depends on them: the `categories` table, `notes.category_id`, the
 `/categories` endpoints and the `category=` filter are all removed from the
 schema and contract below.
 
-**Phase 5 — Views & search**
-`view=` and `q=` filters server-side, paging → tests → starred/archive segment control, search wiring, empty states.
+**Phase 5 — Views & search** — ✅ **done** (193 tests green; verified end-to-end in the browser)
+`view=` and paging shipped in Phase 2. This slice added `q=` search server-side, the search box, the `#tag` dropdown deferred from Phase 3, and search-aware empty states.
 
 **Phase 6 — Hardening**
 Rate limiting, helmet/cors lockdown, error-shape audit, index tuning, seed script, README, deploy (single Node process serving the built client).
@@ -222,8 +222,6 @@ Migration committed · endpoints match the contract · validation + ownership en
 ## 7. Open items to decide later
 
 - **Per-note gradients under forest** — keep the rainbow 5 (current default, now live), or re-tune to greens (`design/config.md`).
-- **Note search box** — deliberately omitted in Phase 2 rather than shipping a client-only filter, which would duplicate business rules the server owns. Arrives in Phase 5 wired to `q=`.
-- **`#tag` search dropdown** — listed under Phase 3 but depends on the search box, so it moves to Phase 5 with it. The tag sidebar and the editor's autocomplete picker shipped in Phase 3.
 - **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
 - Deployment target (single VPS vs. Fly/Render) — affects nothing above.
 - Attachments/images (would add a `files` table + upload route).

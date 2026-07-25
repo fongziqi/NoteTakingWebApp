@@ -17,9 +17,17 @@ export function validate(schema, source = 'body') {
       return next(ApiError.validation(details));
     }
 
-    // `req.query` is a getter in Express 5, so assign onto it rather than replace it.
     if (source === 'query') {
-      Object.assign(req.query, result.data);
+      // Express 5 exposes `req.query` as a getter that re-parses the URL on
+      // every access, so assigning onto it is silently discarded and callers
+      // keep seeing raw strings. Redefining the property makes the coerced
+      // values stick for the rest of the request.
+      Object.defineProperty(req, 'query', {
+        value: result.data,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
     } else {
       req[source] = result.data;
     }

@@ -6,27 +6,29 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
+import { notesRouter } from './routes/notes.js';
 import { attachUser } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
-/**
- * Brute-force protection on the credential endpoints. Disabled under test so
- * suites can exercise repeated logins without tripping the limiter.
- */
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  skip: () => config.env === 'test',
-  message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } },
-});
+/** Brute-force protection for the credential endpoints only. */
+const createAuthLimiter = () =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } },
+  });
 
 /**
  * Builds the Express app. Exported without listening so tests can drive it
  * directly with Supertest — `index.js` is the only place a port is bound.
+ *
+ * @param {object} [options]
+ * @param {boolean} [options.rateLimit] force the auth limiter on or off;
+ *   defaults to off under test so suites can log in repeatedly.
  */
-export function createApp() {
+export function createApp({ rateLimit: enableRateLimit = config.env !== 'test' } = {}) {
   const app = express();
 
   app.use(helmet());
@@ -37,10 +39,17 @@ export function createApp() {
   // Every request learns who it is; individual routes decide if that matters.
   app.use(attachUser);
 
-  app.use('/api', healthRouter);
-  app.use('/api', authLimiter, authRouter);
+  // Scoped to the auth path prefix. Mounting it alongside the router on '/api'
+  // would throttle every API call, not just credential attempts.
+  if (enableRateLimit) {
+    app.use('/api/auth', createAuthLimiter());
+  }
 
-  // Route slices land here: notes, tags, categories.
+  app.use('/api', healthRouter);
+  app.use('/api', authRouter);
+  app.use('/api', notesRouter);
+
+  // Route slices land here: tags, categories.
 
   app.use(notFound);
   app.use(errorHandler);

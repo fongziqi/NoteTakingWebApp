@@ -1,0 +1,204 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { setActivePinia, createPinia } from 'pinia';
+
+vi.mock('@/api/notes.js', () => ({
+  notesApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+}));
+
+const { notesApi } = await import('@/api/notes.js');
+const { useNotesStore } = await import('@/stores/notes.js');
+
+const makeNote = (overrides = {}) => ({
+  id: 1,
+  title: 'On attention',
+  body: 'Writing is thinking.',
+  colorFrom: '#8b5cf6',
+  colorTo: '#d946ef',
+  starred: false,
+  archived: false,
+  createdAt: 1000,
+  updatedAt: 2000,
+  ...overrides,
+});
+
+const listOf = (data) => ({ data, meta: { total: data.length, limit: 50, offset: 0 } });
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.clearAllMocks();
+  notesApi.list.mockResolvedValue(listOf([]));
+});
+
+describe('notes store — loading', () => {
+  it('loads notes and selects the first one', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
+    const store = useNotesStore();
+
+    await store.fetchNotes();
+
+    expect(store.notes).toHaveLength(2);
+    expect(store.selectedId).toBe(1);
+    expect(store.selected.id).toBe(1);
+  });
+
+  it('keeps the current selection when it survives a refresh', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+    store.select(2);
+
+    await store.fetchNotes();
+
+    expect(store.selectedId).toBe(2);
+  });
+
+  it('records the error and clears the list when loading fails', async () => {
+    notesApi.list.mockRejectedValue(new Error('Network down'));
+    const store = useNotesStore();
+
+    await store.fetchNotes();
+
+    expect(store.error).toBe('Network down');
+    expect(store.notes).toEqual([]);
+    expect(store.selectedId).toBeNull();
+  });
+
+  it('reads per-view totals from the server', async () => {
+    notesApi.list
+      .mockResolvedValueOnce({ data: [], meta: { total: 7, limit: 1, offset: 0 } })
+      .mockResolvedValueOnce({ data: [], meta: { total: 2, limit: 1, offset: 0 } })
+      .mockResolvedValueOnce({ data: [], meta: { total: 3, limit: 1, offset: 0 } });
+    const store = useNotesStore();
+
+    await store.refreshCounts();
+
+    expect(store.counts).toEqual({ all: 7, starred: 2, archived: 3 });
+  });
+});
+
+describe('notes store — optimistic updates', () => {
+  it('applies a change immediately, before the server responds', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1, starred: false })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    let resolveUpdate;
+    notesApi.update.mockReturnValue(new Promise((resolve) => (resolveUpdate = resolve)));
+
+    const pending = store.updateNote(1, { title: 'Renamed' });
+    // Not awaited yet — the local state should already reflect the change.
+    expect(store.notes[0].title).toBe('Renamed');
+
+    resolveUpdate({ note: makeNote({ id: 1, title: 'Renamed' }) });
+    await pending;
+    expect(store.notes[0].title).toBe('Renamed');
+  });
+
+  it('rolls back to the previous value when the server rejects the change', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1, title: 'Original' })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    notesApi.update.mockRejectedValue(new Error('Conflict'));
+
+    await expect(store.updateNote(1, { title: 'Broken' })).rejects.toThrow('Conflict');
+    expect(store.notes[0].title).toBe('Original');
+    expect(store.error).toBe('Conflict');
+  });
+
+  it('refetches after starring, since it changes which view a note belongs to', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+    notesApi.update.mockResolvedValue({ note: makeNote({ id: 1, starred: true }) });
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.updateNote(1, { starred: true });
+
+    expect(notesApi.list).toHaveBeenCalled();
+  });
+
+  it('does not refetch for a plain title edit', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+    notesApi.update.mockResolvedValue({ note: makeNote({ id: 1, title: 'Edited' }) });
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.updateNote(1, { title: 'Edited' });
+
+    expect(notesApi.list).not.toHaveBeenCalled();
+  });
+});
+
+describe('notes store — create and delete', () => {
+  it('prepends a new note and selects it', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    notesApi.create.mockResolvedValue({ note: makeNote({ id: 99, title: '' }) });
+    await store.createNote();
+
+    expect(store.notes[0].id).toBe(99);
+    expect(store.selectedId).toBe(99);
+  });
+
+  it('removes a note immediately and moves the selection on', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
+    notesApi.remove.mockResolvedValue(null);
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    await store.removeNote(1);
+
+    expect(store.notes.map((n) => n.id)).toEqual([2]);
+    expect(store.selectedId).toBe(2);
+  });
+
+  it('restores the note when the delete fails', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
+    notesApi.remove.mockRejectedValue(new Error('Server error'));
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    await expect(store.removeNote(1)).rejects.toThrow('Server error');
+    expect(store.notes.map((n) => n.id).sort()).toEqual([1, 2]);
+  });
+});
+
+describe('notes store — views', () => {
+  it('switches view, clears the selection, and refetches', async () => {
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 5, archived: true })]));
+
+    await store.setView('archived');
+
+    expect(store.view).toBe('archived');
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'archived' });
+  });
+
+  it('ignores a switch to the view already active', async () => {
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.setView('all');
+
+    expect(notesApi.list).not.toHaveBeenCalled();
+  });
+
+  it('reset clears everything back to defaults', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+
+    store.reset();
+
+    expect(store.notes).toEqual([]);
+    expect(store.selectedId).toBeNull();
+    expect(store.view).toBe('all');
+  });
+});

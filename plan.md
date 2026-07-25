@@ -196,7 +196,7 @@ Workspaces, ESLint/Prettier, Vite app shell, Express app skeleton, SQLite connec
 **Phase 1 — Auth slice** — ✅ **done** (47 tests green; verified end-to-end in the browser)
 users + sessions migrations → register/login/logout/me → auth middleware → Supertest coverage → login view + `auth` store + router guard.
 
-**Phase 2 — Notes CRUD slice**
+**Phase 2 — Notes CRUD slice** — ✅ **done** (112 tests green; verified end-to-end in the browser)
 notes migration → list/create/read/patch/delete with ownership → tests → notes store, list panel, editor with autosave (debounced PATCH).
 
 **Phase 3 — Tags slice**
@@ -224,7 +224,8 @@ Migration committed · endpoints match the contract · validation + ownership en
 
 ## 7. Open items to decide later
 
-- **Per-note gradients under forest** — keep the rainbow 5 (current default), or re-tune to greens (`design/config.md`).
+- **Per-note gradients under forest** — keep the rainbow 5 (current default, now live), or re-tune to greens (`design/config.md`).
+- **Note search box** — deliberately omitted in Phase 2 rather than shipping a client-only filter, which would duplicate business rules the server owns. Arrives in Phase 5 wired to `q=`.
 - **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
 - Deployment target (single VPS vs. Fly/Render) — affects nothing above.
 - Attachments/images (would add a `files` table + upload route).

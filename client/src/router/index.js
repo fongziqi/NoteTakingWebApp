@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.js';
 import LoginView from '@/views/LoginView.vue';
-import HomeView from '@/views/HomeView.vue';
+import NotesView from '@/views/NotesView.vue';
 
 const routes = [
   {
@@ -13,10 +13,9 @@ const routes = [
   {
     path: '/',
     name: 'home',
-    component: HomeView,
+    component: NotesView,
     meta: { requiresAuth: true },
   },
-  // Phase 2 adds NotesView and ArchiveView.
 ];
 
 export const router = createRouter({

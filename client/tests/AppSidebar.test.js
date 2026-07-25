@@ -131,4 +131,24 @@ describe('AppSidebar', () => {
     expect(tagsApi.remove).toHaveBeenCalledWith(1);
     expect(tags.tags).toHaveLength(0);
   });
+
+  it('shows the note count and keeps the delete button in the same slot', async () => {
+    countsOf(0, 0, 0);
+    await notes.refreshCounts();
+    tagsApi.list.mockResolvedValue({
+      data: [{ id: 1, name: 'philosophy', noteCount: 2 }],
+    });
+    const tags = useTagsStore();
+    await tags.fetchTags();
+    const wrapper = mount(AppSidebar);
+
+    expect(wrapper.text()).toContain('2');
+    const deleteButton = wrapper.get('button[aria-label="Delete tag philosophy"]');
+    const countLabel = wrapper.get('span.group-hover\\:opacity-0');
+
+    // Same fixed-size box, not two elements competing for width.
+    expect(deleteButton.element.parentElement).toBe(countLabel.element.parentElement);
+    expect(deleteButton.classes()).toContain('opacity-0');
+    expect(countLabel.text()).toBe('2');
+  });
 });

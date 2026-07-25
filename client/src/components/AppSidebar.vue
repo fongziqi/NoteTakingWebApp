@@ -138,17 +138,25 @@ async function onDeleteTag(tag) {
             >
               <Hash :size="11" class="shrink-0" />
               <span class="flex-1 truncate text-left">{{ tag.name }}</span>
-              <span class="text-muted-foreground text-sm">{{ tag.noteCount }}</span>
             </button>
-            <button
-              type="button"
-              :aria-label="`Delete tag ${tag.name}`"
-              title="Delete tag"
-              class="text-muted-foreground hover:text-destructive mr-1 shrink-0 rounded-lg p-1.5 opacity-0 transition-opacity group-hover:opacity-100"
-              @click="onDeleteTag(tag)"
-            >
-              <X :size="11" />
-            </button>
+            <!-- Same slot, swapped on hover: the count fades out as the delete
+                 × fades in, rather than the × adding extra width beside it. -->
+            <span class="relative mr-1 flex h-5 w-5 shrink-0 items-center justify-center">
+              <span
+                class="text-muted-foreground pointer-events-none absolute text-sm transition-opacity group-hover:opacity-0"
+              >
+                {{ tag.noteCount }}
+              </span>
+              <button
+                type="button"
+                :aria-label="`Delete tag ${tag.name}`"
+                title="Delete tag"
+                class="text-muted-foreground hover:text-destructive absolute rounded-lg opacity-0 transition-opacity group-hover:opacity-100"
+                @click="onDeleteTag(tag)"
+              >
+                <X :size="11" />
+              </button>
+            </span>
           </li>
         </ul>
       </div>

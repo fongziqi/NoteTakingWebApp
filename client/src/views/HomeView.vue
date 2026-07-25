@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { Sparkles, CheckCircle2, XCircle, Loader2 } from 'lucide-vue-next';
+import { Sparkles, CircleCheckBig, CircleX, LoaderCircle } from '@lucide/vue';
 import { http } from '@/api/http.js';
 
 /**
@@ -46,12 +46,12 @@ onMounted(checkHealth);
 
       <div class="neu mt-8 rounded-[var(--radius-glass)] p-5">
         <div v-if="state === 'loading'" class="text-muted-foreground flex items-center gap-2">
-          <Loader2 :size="16" class="animate-spin" />
+          <LoaderCircle :size="16" class="animate-spin" />
           <span class="text-sm">Contacting the API…</span>
         </div>
 
         <div v-else-if="state === 'ok'" class="flex items-start gap-2">
-          <CheckCircle2 :size="16" class="text-primary mt-0.5 shrink-0" />
+          <CircleCheckBig :size="16" class="text-primary mt-0.5 shrink-0" />
           <div class="text-sm">
             <p class="font-medium">API reachable</p>
             <p class="text-muted-foreground mt-1">
@@ -61,7 +61,7 @@ onMounted(checkHealth);
         </div>
 
         <div v-else class="flex items-start gap-2">
-          <XCircle :size="16" class="text-destructive mt-0.5 shrink-0" />
+          <CircleX :size="16" class="text-destructive mt-0.5 shrink-0" />
           <div class="text-sm">
             <p class="font-medium">API unreachable</p>
             <p class="text-muted-foreground mt-1">{{ errorMessage }}</p>

@@ -41,16 +41,16 @@
    * no root font-size override here: scaling the root would shrink spacing
    * too, which the source never does.
    *
-   * fontScale set to 1.0 here (up from the source's default 0.8, still
-   * within its own supported 0.8–1.4 range) — the default read too small
-   * for comfortable reading at normal desktop zoom; 1.2 then read too big.
+   * fontScale set to 0.9 here (the source's default is 0.8, still within
+   * its own supported 0.8–1.4 range). History: 1.2 too big, 1.0 landed on
+   * next, now settled on 0.9.
    */
-  --text-xs: 9px; /* szXs  — tag chips on note-list rows */
-  --text-sm: 10.5px; /* szSm  — muted meta, counts, footer */
-  --text-base: 12px; /* szMd  — body default: brand, buttons, search input, dialog body */
-  --text-md: 13px; /* szLg  — nav labels, editor body/textarea */
-  --text-xl: 15px; /* szXl  — dialog title */
-  --text-title: 24px; /* szTitle — editor title input only */
+  --text-xs: 8.1px; /* szXs  — tag chips on note-list rows */
+  --text-sm: 9.5px; /* szSm  — muted meta, counts, footer */
+  --text-base: 10.8px; /* szMd  — body default: brand, buttons, search input, dialog body */
+  --text-md: 11.7px; /* szLg  — nav labels, editor body/textarea */
+  --text-xl: 13.5px; /* szXl  — dialog title */
+  --text-title: 21.6px; /* szTitle — editor title input only */
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, monospace;

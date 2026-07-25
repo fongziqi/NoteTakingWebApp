@@ -17,7 +17,7 @@ pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 | **surface** | `glass` | exact tokens below |
 | **motion** | `playful` | exact curve/timing below |
 | **editorContainer** | `true` | file's own default is `false`; we override on |
-| **fontScale** | `1.0` (was `0.8`) | `0.8` **is** the file's own default (its baseline, not a shrink from 1.0). Bumped on 2026-07-26 for readability — tried `1.2` first, too big, settled on `1.0`. Still within the schema's own supported range (`min:0.8, max:1.4`), so this is a supported tweak value, not a fidelity deviation. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
+| **fontScale** | `0.9` (was `0.8`) | `0.8` **is** the file's own default (its baseline, not a shrink from 1.0). Adjusted on 2026-07-26 for readability — tried `1.2` (too big), then `1.0`, settled on `0.9`. Still within the schema's own supported range (`min:0.8, max:1.4`), so this is a supported tweak value, not a fidelity deviation. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
 | **sidebarWidth** | `209` px (was `190`) | file's own default is `190`; bumped 10% wider on 2026-07-26 |
 | **listWidth** | `260` px | file's own default |
 | **editorMaxWidth** | `640` px | file's own default |
@@ -64,18 +64,17 @@ entrance: card/dialog mount animations enabled (cardIn, popIn keyframes)
 tweak was approximating)
 
 `fontScale` multiplies **only** these base sizes — nothing else. **Now set
-to 1.0** (2026-07-26, "make the overall font larger" — `1.2` was tried first
-and found too big). The file's own default of 0.8 is shown alongside for
-reference:
+to 0.9** (2026-07-26 — history: `1.2` too big, `1.0` next, settled on `0.9`).
+The file's own default of 0.8 is shown alongside for reference:
 
-| Token | Base | × 0.8 (file default) | × 1.0 (current) | Used for |
+| Token | Base | × 0.8 (file default) | × 0.9 (current) | Used for |
 | --- | --- | --- | --- | --- |
-| `szXs` | 9 | 7.2px | **9px** | tag chips on note-list rows |
-| `szSm` | 10.5 | 8.4px | **10.5px** | muted meta text, counts, footer |
-| `szMd` | 12 | 9.6px | **12px** | body text default: brand name, buttons, search input, dialog body |
-| `szLg` | 13 | 10.4px | **13px** | nav item labels, editor body/textarea (line-height 1.7) |
-| `szXl` | 15 | 12px | **15px** | dialog title |
-| `szTitle` | 24 | 19.2px | **24px** | editor title input, weight 800 |
+| `szXs` | 9 | 7.2px | **8.1px** | tag chips on note-list rows |
+| `szSm` | 10.5 | 8.4px | **9.5px** | muted meta text, counts, footer |
+| `szMd` | 12 | 9.6px | **10.8px** | body text default: brand name, buttons, search input, dialog body |
+| `szLg` | 13 | 10.4px | **11.7px** | nav item labels, editor body/textarea (line-height 1.7) |
+| `szXl` | 15 | 12px | **13.5px** | dialog title |
+| `szTitle` | 24 | 19.2px | **21.6px** | editor title input, weight 800 |
 
 Icons, padding, gap, and border-radius are **fixed literal px** in the source
 — confirmed not to pass through `fontScale`, and unaffected by this bump.

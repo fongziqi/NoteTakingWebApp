@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AppSidebar from '@/components/AppSidebar.vue';
 import NoteList from '@/components/NoteList.vue';
@@ -12,6 +12,13 @@ const notes = useNotesStore();
 const tags = useTagsStore();
 const auth = useAuthStore();
 const router = useRouter();
+
+/**
+ * Lifted here rather than in a store: it's ephemeral view state shared by two
+ * sibling components (the sidebar owns the collapse button when open; the
+ * note list owns the expand button and the alternate collapsed-mode header).
+ */
+const sidebarOpen = ref(true);
 
 async function onSignOut() {
   await auth.logout();
@@ -32,8 +39,17 @@ onMounted(async () => {
 
 <template>
   <div class="flex h-screen overflow-hidden">
-    <AppSidebar @create="onCreate" @sign-out="onSignOut" />
-    <NoteList />
+    <AppSidebar
+      :open="sidebarOpen"
+      @create="onCreate"
+      @sign-out="onSignOut"
+      @collapse="sidebarOpen = false"
+    />
+    <NoteList
+      :sidebar-open="sidebarOpen"
+      @expand-sidebar="sidebarOpen = true"
+      @create="onCreate"
+    />
     <NoteEditor />
   </div>
 </template>

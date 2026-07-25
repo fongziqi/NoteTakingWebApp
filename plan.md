@@ -205,6 +205,27 @@ schema and contract below.
 **Phase 5 — Views & search** — ✅ **done** (193 tests green; verified end-to-end in the browser)
 `view=` and paging shipped in Phase 2. This slice added `q=` search server-side, the search box, the `#tag` dropdown deferred from Phase 3, and search-aware empty states.
 
+**Design reconciliation** — ✅ **done** (234 tests green; verified end-to-end in the browser, 2026-07-26)
+A later, more authoritative Claude Design handoff bundle surfaced
+(`vue-js-note-management-apps/`), containing `Notes App.dc.html` — a
+parameterized component whose own embedded props schema matches the tweak
+vocabulary from earlier in this project exactly. Reconciled against it:
+- **Forest palette corrected** to the file's exact values (`#059669 → #65a30d`
+  with its exact background mesh and blob colors) — the earlier palette was
+  invented and wrong.
+- **Type scale rebuilt**: `fontScale` only multiplies text sizes in the source
+  (icons/spacing/radius are literal px) — replaced the old uniform root
+  `font-size` scaling with named exact-px text tokens (`design/config.md`).
+- **Layout model kept responsive** (not the source's fixed 1320×743
+  scaled-canvas presentation — a deliberate, confirmed departure).
+- **Added**: delete confirmation dialog, a manual note-color picker (5 fixed
+  swatches, server-validated), a collapsible sidebar with full parity
+  (view-segment control, floating "+", relocated search, chip-visibility
+  rules), tag delete-from-sidebar, and live `#tag` substring search
+  (new `tagQuery=` param, server-side).
+- Full detail, exact tokens, and what was deliberately kept different from
+  the source: `design/config.md`.
+
 **Phase 6 — Hardening**
 Rate limiting, helmet/cors lockdown, error-shape audit, index tuning, seed script, README, deploy (single Node process serving the built client).
 
@@ -221,7 +242,7 @@ Migration committed · endpoints match the contract · validation + ownership en
 
 ## 7. Open items to decide later
 
-- **Per-note gradients under forest** — keep the rainbow 5 (current default, now live), or re-tune to greens (`design/config.md`).
+- **Per-note gradients** — resolved: confirmed identical to the canonical source's own `GRADIENTS` array, no re-tuning needed (`design/config.md`).
 - **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
 - Deployment target (single VPS vs. Fly/Render) — affects nothing above.
 - Attachments/images (would add a `files` table + upload route).

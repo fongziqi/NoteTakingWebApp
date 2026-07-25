@@ -1,11 +1,22 @@
-# Design reference — "Marginalia" note app
+# Design reference — "Noted?" note app
 
-Imported from the Claude Design project **"Vue.js note management apps"**
-(`b655f4d6-4ed6-47c7-ba4a-fdd411571158`). Originated in Figma, prototyped in
-Claude Design as a React + TypeScript + Tailwind bundle.
+> **Superseded 2026-07-26.** The authoritative design source is now
+> [`../vue-js-note-management-apps/project/Notes App.dc.html`](../vue-js-note-management-apps/project/Notes%20App.dc.html)
+> — a later, parameterized Claude Design handoff bundle, not the `App.tsx`
+> export below. Its own bundled README instructs reading that file first.
+> `App.reference.tsx` (this folder) is kept for history but is **not** the
+> primary reference anymore — see [`config.md`](config.md) for the exact,
+> reconciled tokens now in force. The brand name in the canonical file is
+> **"Noted?"**, matching what we already built; "Marginalia" (used in
+> `App.reference.tsx`) was this project's working name at an earlier point
+> in the same design iteration.
+
+Originally imported from the Claude Design project **"Vue.js note management
+apps"** (`b655f4d6-4ed6-47c7-ba4a-fdd411571158`). Originated in Figma,
+prototyped in Claude Design as a React + TypeScript + Tailwind bundle.
 
 **This is reference only.** The build target is **Vue 3 + plain JavaScript** (see
-`../plan.md`). The React/TSX here is the source of truth for *look and behaviour*,
+`../plan.md`). The design files are the source of truth for *look and behaviour*,
 to be **translated** into Vue SFCs — not copied.
 
 ## Chosen direction
@@ -26,20 +37,28 @@ Glassmorphism + soft neumorphism:
 ## Layout
 
 Three panes, left → right:
-1. **Sidebar** (~230px, collapsible): logo "Marginalia" + note count, "New note"
-   gradient button, nav (All / Starred / Archive with live counts), collapsible
-   Tags list, user footer.
-2. **Note list** (~288px): search field, count, cards showing title, 2-line body
-   preview, relative date, up to 2 tag chips; active card lifts with a gradient
-   accent strip.
-3. **Editor**: toolbar (gradient dot, timestamp, word count, star/archive/delete),
-   gradient title-bar accent, large title input, autosize body textarea in a
-   neumorphic surface, tag editor with autocomplete, created/char-count footer.
+1. **Sidebar** (190px, collapsible — full parity, see `config.md`): logo
+   "Noted?" + note count, "New note" gradient button, nav (All / Starred /
+   Archive with live counts), collapsible Tags list (each row has a
+   hover-revealed delete ×), user footer. **Collapsing swaps in an
+   alternate list-panel header**: a 3-icon view-segment control, the search
+   box drops to its own row, a floating "+" appears bottom-right, and the
+   tag-filter chip only shows in this collapsed mode.
+2. **Note list** (260px): search field ("Search… (# for tags)"), count,
+   cards showing title, 2-line body preview, relative date, up to 2 tag
+   chips; active card lifts with a gradient accent strip. Typing `#word`
+   live-filters by substring across tags.
+3. **Editor**: toolbar (a *clickable* gradient dot opening a 5-swatch color
+   picker, timestamp, word count, star/archive/delete — delete asks for
+   confirmation first), gradient title-bar accent, large title input,
+   autosize body textarea in a neumorphic surface (`editorContainer: true`),
+   tag editor with autocomplete, created/char-count footer.
 
-> **Applied tweaks live in [`config.md`](config.md)** and override the values
-> below — notably a **forest (green)** theme in place of the purple/pink brand,
-> plus scale 0.8, sidebar 190px, list 260px, editor max-width 640px, and an
-> "on" editor container. The table below is the *imported* (pre-override) state.
+> **All tokens now live in [`config.md`](config.md)**, pulled exactly from
+> the canonical `Notes App.dc.html` — forest theme, glass surface, playful
+> motion, the exact type scale, and the confirmed scope decisions. This
+> section is kept for the overall layout description only; don't read
+> colors/sizes off it.
 
 ## Tokens (from `theme.css`)
 

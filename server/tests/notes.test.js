@@ -182,7 +182,7 @@ describe('PATCH /api/notes/:id', () => {
 
     const response = await alice
       .patch(`/api/notes/${body.note.id}`)
-      .send({ userId: 9999, colorFrom: '#000000' });
+      .send({ userId: 9999, notARealField: 'nope' });
 
     expect(response.status).toBe(200);
     expect(response.body.note.colorFrom).toBe(body.note.colorFrom);

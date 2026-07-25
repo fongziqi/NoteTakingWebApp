@@ -121,19 +121,114 @@ describe('NoteEditor', () => {
     expect(notesApi.update).toHaveBeenCalledWith(1, { starred: true });
   });
 
-  it('deletes the note from the toolbar', async () => {
+  it('asks for confirmation before deleting, rather than deleting immediately', async () => {
     notesApi.remove.mockResolvedValue(null);
     const wrapper = mount(NoteEditor);
 
     await wrapper.get('button[title="Delete"]').trigger('click');
+
+    expect(notesApi.remove).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Delete note?');
+    expect(wrapper.text()).toContain('On attention');
+  });
+
+  it('deletes the note once the confirmation dialog is confirmed', async () => {
+    notesApi.remove.mockResolvedValue(null);
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Delete"]').trigger('click');
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Delete').trigger('click');
     await flushPromises();
 
     expect(notesApi.remove).toHaveBeenCalledWith(1);
+  });
+
+  it('cancels without deleting when Cancel is clicked', async () => {
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Delete"]').trigger('click');
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Cancel').trigger('click');
+
+    expect(notesApi.remove).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain('Delete note?');
+  });
+
+  it('cancels without deleting when the overlay is clicked', async () => {
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Delete"]').trigger('click');
+
+    await wrapper.get('.absolute.inset-0').trigger('click');
+
+    expect(notesApi.remove).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain('Delete note?');
   });
 
   it('counts words from the body', () => {
     const wrapper = mount(NoteEditor);
 
     expect(wrapper.text()).toContain('3 words');
+  });
+});
+
+describe('NoteEditor — color picker', () => {
+  it('is closed by default', () => {
+    const wrapper = mount(NoteEditor);
+
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(0);
+  });
+
+  it('opens to show all 5 preset swatches', async () => {
+    const wrapper = mount(NoteEditor);
+
+    await wrapper.get('button[title="Change note color"]').trigger('click');
+
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(5);
+  });
+
+  it('patches colorFrom/colorTo when a swatch is chosen', async () => {
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Change note color"]').trigger('click');
+
+    await wrapper.findAll('button[title="Choose this color"]')[1].trigger('click');
+    await flushPromises();
+
+    expect(notesApi.update).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ colorFrom: expect.any(String), colorTo: expect.any(String) }),
+    );
+  });
+
+  it('closes the popover after choosing a swatch', async () => {
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Change note color"]').trigger('click');
+
+    await wrapper.findAll('button[title="Choose this color"]')[0].trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(0);
+  });
+
+  it('closes when clicking outside the picker', async () => {
+    const wrapper = mount(NoteEditor, { attachTo: document.body });
+    await wrapper.get('button[title="Change note color"]').trigger('click');
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(5);
+
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(0);
+    wrapper.unmount();
+  });
+
+  it('closes the picker when switching to a different note', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
+    await store.fetchNotes();
+    const wrapper = mount(NoteEditor);
+    await wrapper.get('button[title="Change note color"]').trigger('click');
+
+    store.select(2);
+    await flushPromises();
+
+    expect(wrapper.findAll('button[title="Choose this color"]')).toHaveLength(0);
   });
 });

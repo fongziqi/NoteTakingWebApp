@@ -5,12 +5,19 @@ import configPrettier from 'eslint-config-prettier';
 
 /**
  * Flat ESLint config for both workspaces.
- * `design/` is excluded — it holds the imported React/TSX design reference,
- * which is documentation, not compiled source.
+ * `design/` and `vue-js-note-management-apps/` are excluded — they hold the
+ * imported design reference and its raw Claude Design handoff bundle
+ * (vendored support scripts, not code we wrote or compile).
  */
 export default [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', 'design/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'design/**',
+      'vue-js-note-management-apps/**',
+    ],
   },
 
   js.configs.recommended,

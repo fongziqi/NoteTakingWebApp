@@ -18,6 +18,17 @@ export const useNotesStore = defineStore('notes', () => {
 
   const selected = computed(() => notes.value.find((note) => note.id === selectedId.value) ?? null);
 
+  /**
+   * A leading "#" turns the search box into a live tag filter rather than a
+   * text search — e.g. "#wri" matches any note carrying a tag containing
+   * "wri", updating the list as you type. Exposed so the search box can
+   * derive its suggestion dropdown from the same single source of truth.
+   */
+  const isTagSearch = computed(() => searchQuery.value.trim().startsWith('#'));
+  const tagSearchText = computed(() =>
+    isTagSearch.value ? searchQuery.value.trim().slice(1).trim() : '',
+  );
+
   /** Keeps the list ordered the way the server does: newest edit first. */
   const sortByRecent = (list) => [...list].sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -39,7 +50,8 @@ export const useNotesStore = defineStore('notes', () => {
         {
           view: view.value,
           ...(tagFilter.value ? { tag: tagFilter.value } : {}),
-          ...(searchQuery.value ? { q: searchQuery.value } : {}),
+          ...(isTagSearch.value && tagSearchText.value ? { tagQuery: tagSearchText.value } : {}),
+          ...(!isTagSearch.value && searchQuery.value ? { q: searchQuery.value } : {}),
         },
         { signal: controller.signal },
       );
@@ -94,6 +106,18 @@ export const useNotesStore = defineStore('notes', () => {
   /** Called from the (debounced) search box; empty string clears the search. */
   async function setSearchQuery(query) {
     searchQuery.value = query.trim();
+    selectedId.value = null;
+    await fetchNotes();
+  }
+
+  /**
+   * Picking a tag suggestion from the "#" dropdown commits it as an exact
+   * filter and clears the search box — always sets (never toggles), so
+   * picking the same suggestion twice is a harmless no-op re-fetch.
+   */
+  async function selectSearchTag(name) {
+    tagFilter.value = name;
+    searchQuery.value = '';
     selectedId.value = null;
     await fetchNotes();
   }
@@ -172,6 +196,8 @@ export const useNotesStore = defineStore('notes', () => {
     view,
     tagFilter,
     searchQuery,
+    isTagSearch,
+    tagSearchText,
     loading,
     error,
     selected,
@@ -180,6 +206,7 @@ export const useNotesStore = defineStore('notes', () => {
     setView,
     setTagFilter,
     setSearchQuery,
+    selectSearchTag,
     select,
     createNote,
     updateNote,

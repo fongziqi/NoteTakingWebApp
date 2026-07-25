@@ -1,71 +1,102 @@
 /* Font @import must precede all other rules, including Tailwind's expansion. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
 /*
  * Noted? — forest theme.
- * Palette locked in design/config.md. Every purple/pink hue from the imported
- * prototype maps to a forest equivalent here; nothing hard-codes a brand hex
- * outside this file.
+ * Tokens are exact values from the canonical Claude Design source
+ * (vue-js-note-management-apps/project/Notes App.dc.html), reconciled in
+ * design/config.md. Nothing here is invented; every hex traces back to that
+ * file's THEMES.forest / SURFACES.glass / MOTIONS.playful objects.
  */
 @theme {
-  /* Brand */
-  --color-primary: #2f7d55;
+  /* Brand (THEMES.forest) */
+  --color-primary: #059669;
   --color-primary-foreground: #ffffff;
-  --color-accent: #6ba368;
+  --color-accent: #65a30d;
   --color-accent-foreground: #ffffff;
 
-  /* Ground and ink */
-  --color-background: #eef3ee;
-  --color-foreground: #1b2a20;
-  --color-muted-foreground: #6c7d70;
+  /* Ground and ink — fixed across every theme in the source, not just forest */
+  --color-background: #ecfdf5;
+  --color-foreground: #1c1a2e;
+  --color-muted-foreground: #7b7897;
   --color-secondary: #e7f0e7;
 
   /* Chrome */
-  --color-border: rgba(47, 125, 85, 0.12);
-  --color-ring: #2f7d55;
+  --color-border: rgba(5, 150, 105, 0.12);
+  --color-ring: #059669;
   --color-destructive: #e03d3d;
 
-  /* Layout — fixed pixel widths from design/config.md */
+  /* Layout — fixed pixel widths, the file's own defaults */
   --spacing-sidebar: 190px;
   --spacing-list: 260px;
   --spacing-editor: 640px;
 
   --radius-glass: 1rem;
 
+  /*
+   * Exact type scale (design/config.md "Type scale"). fontScale (0.8) in the
+   * source multiplies ONLY these text sizes — never spacing, icons, or
+   * radius, which stay at Tailwind's ordinary unscaled values. This is why
+   * there's no root font-size override here: scaling the root would shrink
+   * spacing too, which the source never does.
+   */
+  --text-xs: 7.2px; /* szXs  — tag chips on note-list rows */
+  --text-sm: 8.4px; /* szSm  — muted meta, counts, footer */
+  --text-base: 9.6px; /* szMd  — body default: brand, buttons, search input, dialog body */
+  --text-md: 10.4px; /* szLg  — nav labels, editor body/textarea */
+  --text-xl: 12px; /* szXl  — dialog title */
+  --text-title: 19.2px; /* szTitle — editor title input only */
+
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, monospace;
 }
 
 :root {
-  /* Brand gradient and glow, derived from the locked palette. */
-  --brand-gradient: linear-gradient(135deg, #2f7d55 0%, #6ba368 100%);
-  --glow: rgba(47, 125, 85, 0.35);
-  --glow-soft: rgba(47, 125, 85, 0.08);
+  /* Brand gradient and tint, derived from THEMES.forest. */
+  --brand-gradient: linear-gradient(135deg, #059669 0%, #65a30d 100%);
+  --glow: rgba(5, 150, 105, 0.35);
+  --glow-soft: rgba(5, 150, 105, 0.08);
+
+  /* MOTIONS.playful, exact. */
+  --motion-duration: 0.15s;
+  --motion-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 @layer base {
-  /*
-   * Global scale 0.8 (design/config.md). Every rem-based Tailwind spacing and
-   * type utility derives from this, so one value scales the whole interface.
-   * The three fixed pixel widths above are deliberately exempt.
-   */
-  html {
-    font-size: 12.8px;
-  }
-
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    /* Forest mesh ground: pine → moss → sage → teal. */
+    /* THEMES.forest.bg, exact 5-stop mesh. */
     background-image: linear-gradient(
       135deg,
-      #e9f0ea 0%,
-      #e4efe6 30%,
-      #eaf2e6 55%,
-      #e3eeec 80%,
-      #edf4ec 100%
+      #ecfdf5 0%,
+      #f0fdf4 30%,
+      #f7fee7 55%,
+      #eff6ff 80%,
+      #ecfeff 100%
     );
-    /* Pins the gradient to the viewport so it never runs out on short pages. */
     background-attachment: fixed;
     min-height: 100vh;
   }
@@ -77,9 +108,9 @@
 }
 
 @layer components {
-  /* Frosted panel — the app's primary surface. */
+  /* Frosted panel — SURFACES.glass.panelBg/panelBorder (sidebar, list panel). */
   .glass {
-    background: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.7);
@@ -88,14 +119,23 @@
       0 1px 0 rgba(255, 255, 255, 0.8) inset;
   }
 
-  /* Soft inset shell used for inputs and the editor surface. */
+  /* SURFACES.glass.textareaBg — inputs and the editor surface. */
   .neu {
     background: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(4px);
     box-shadow:
       inset 3px 3px 8px var(--glow-soft),
       inset -2px -2px 6px rgba(255, 255, 255, 0.9),
-      0 1px 3px rgba(47, 125, 85, 0.06);
+      0 1px 3px rgba(5, 150, 105, 0.06);
+  }
+
+  /* SURFACES.glass.dialogBg — modals and popovers (delete-confirm, pickers). */
+  .dialog-surface {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow:
+      0 20px 50px var(--glow),
+      0 2px 8px var(--glow-soft);
   }
 
   .brand-fill {
@@ -103,5 +143,19 @@
     box-shadow:
       0 4px 20px var(--glow),
       0 1px 0 rgba(255, 255, 255, 0.2) inset;
+  }
+
+  /*
+   * MOTIONS.playful, applied uniformly: a bouncy hover-lift and a press-down
+   * scale on every interactive control that opts in.
+   */
+  .playful {
+    transition: transform var(--motion-duration) var(--motion-ease);
+  }
+  .playful:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+  .playful:active {
+    transform: scale(0.96);
   }
 }

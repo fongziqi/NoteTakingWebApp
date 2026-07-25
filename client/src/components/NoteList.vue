@@ -1,10 +1,29 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { BookOpen, Star, Clock, LoaderCircle, X, Search, Hash } from '@lucide/vue';
+import {
+  BookOpen,
+  Star,
+  Clock,
+  LoaderCircle,
+  X,
+  Search,
+  Hash,
+  ChevronRight,
+  AlignLeft,
+  Archive,
+  Plus,
+} from '@lucide/vue';
 import { useNotesStore } from '@/stores/notes.js';
 import { useTagsStore } from '@/stores/tags.js';
 import { useDebounceFn } from '@/composables/useDebounce.js';
 import { formatRelative } from '@/lib/formatDate.js';
+
+const props = defineProps({
+  /** Whether the sidebar is currently expanded; drives the alternate collapsed header. */
+  sidebarOpen: { type: Boolean, default: true },
+});
+
+const emit = defineEmits(['expand-sidebar', 'create']);
 
 const notes = useNotesStore();
 const tags = useTagsStore();
@@ -21,7 +40,12 @@ watch(
   },
 );
 
-/** Typing "#" turns the box into a tag picker rather than a text search. */
+/**
+ * Typing "#" turns the box into a live tag filter. Computed from the local,
+ * un-debounced input so the suggestion dropdown feels instant even though the
+ * actual note-list refetch is debounced — the store derives q vs tagQuery
+ * from whatever text ends up committed, so no manual routing is needed here.
+ */
 const isTagQuery = computed(() => queryInput.value.startsWith('#'));
 const tagSuggestions = computed(() => {
   if (!isTagQuery.value) return [];
@@ -32,20 +56,13 @@ const tagSuggestions = computed(() => {
 const debouncedSearch = useDebounceFn((value) => notes.setSearchQuery(value), 250);
 
 function onInput() {
-  if (isTagQuery.value) {
-    debouncedSearch.cancel();
-    // Drop any text search left over from before "#" was typed, so it doesn't
-    // silently narrow the tag results.
-    if (notes.searchQuery !== '') notes.setSearchQuery('');
-    return;
-  }
   debouncedSearch(queryInput.value);
 }
 
 async function selectTagSuggestion(name) {
   queryInput.value = '';
   debouncedSearch.cancel();
-  await notes.setTagFilter(name);
+  await notes.selectSearchTag(name);
 }
 
 async function clearSearch() {
@@ -67,25 +84,82 @@ const listEmptyMessage = computed(() => {
   if (notes.tagFilter) return `No notes tagged #${notes.tagFilter}.`;
   return emptyMessage[notes.view];
 });
+
+/**
+ * Collapsed-sidebar mode swaps the text nav for a 3-icon segmented control,
+ * with a sliding highlight behind the active view.
+ */
+const segments = [
+  { id: 'all', label: 'All notes', icon: AlignLeft },
+  { id: 'starred', label: 'Starred', icon: Star },
+  { id: 'archived', label: 'Archive', icon: Archive },
+];
+const segmentIndex = computed(() => segments.findIndex((s) => s.id === notes.view));
+const segmentHighlightStyle = computed(() => ({
+  width: 'calc(33.333% - 2.67px)',
+  transform: `translateX(calc(${segmentIndex.value * 100}% + ${segmentIndex.value * 4}px))`,
+}));
+
+/** The tag-filter chip only appears in collapsed mode — the sidebar's own tag
+ * list already highlights the active filter when expanded, so a chip there
+ * would be redundant. The search-clear chip is our own addition and stays
+ * visible regardless of collapse state. */
+const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
 </script>
 
 <template>
   <section
-    class="glass flex w-[var(--spacing-list)] shrink-0 flex-col rounded-none border-y-0 border-l-0"
+    class="glass relative flex w-[var(--spacing-list)] shrink-0 flex-col rounded-none border-y-0 border-l-0"
   >
-    <div class="px-4 pt-5 pb-3">
+    <!-- Collapsed mode: expand button + view-segment control, its own row. -->
+    <div v-if="!sidebarOpen" class="flex items-center gap-2 px-4 pt-5 pb-2">
+      <button
+        type="button"
+        title="Expand sidebar"
+        aria-label="Expand sidebar"
+        class="text-muted-foreground hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
+        @click="emit('expand-sidebar')"
+      >
+        <ChevronRight :size="13" />
+      </button>
+      <div class="neu relative flex flex-1 gap-0.5 rounded-xl p-1">
+        <div
+          class="bg-primary/15 absolute top-1 bottom-1 rounded-lg transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
+          :style="segmentHighlightStyle"
+        />
+        <button
+          v-for="seg in segments"
+          :key="seg.id"
+          type="button"
+          :title="seg.label"
+          :aria-label="seg.label"
+          class="relative z-10 flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors"
+          :class="notes.view === seg.id ? 'text-primary' : 'text-muted-foreground'"
+          @click="notes.setView(seg.id)"
+        >
+          <component
+            :is="seg.icon"
+            :size="13"
+            :class="seg.id === 'starred' && notes.view === 'starred' ? 'fill-current' : ''"
+          />
+        </button>
+      </div>
+    </div>
+
+    <!-- Search box: shares the header row when expanded, its own row when collapsed. -->
+    <div :class="sidebarOpen ? 'px-4 pt-5 pb-3' : 'px-4 pb-2'">
       <div class="neu relative flex items-center gap-2 rounded-xl px-3 py-2">
         <Search :size="13" class="text-muted-foreground shrink-0" />
         <input
           v-model="queryInput"
           type="text"
-          placeholder="Search…"
+          placeholder="Search… (# for tags)"
           aria-label="Search notes"
-          class="placeholder:text-muted-foreground/60 text-foreground w-full bg-transparent text-sm outline-none"
+          class="placeholder:text-muted-foreground/60 text-foreground w-full bg-transparent text-base outline-none"
           @input="onInput"
           @focus="focused = true"
           @blur="focused = false"
-          @keydown.enter="!isTagQuery && debouncedSearch.flush()"
+          @keydown.enter="debouncedSearch.flush()"
         />
 
         <ul
@@ -95,7 +169,7 @@ const listEmptyMessage = computed(() => {
           <li v-for="name in tagSuggestions" :key="name">
             <button
               type="button"
-              class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs transition-colors"
+              class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-base transition-colors"
               @mousedown.prevent="selectTagSuggestion(name)"
             >
               <Hash :size="10" />
@@ -103,19 +177,25 @@ const listEmptyMessage = computed(() => {
             </button>
           </li>
         </ul>
+        <p
+          v-if="focused && isTagQuery && tagSuggestions.length === 0"
+          class="glass absolute top-full left-0 z-30 mt-2 min-w-40 rounded-2xl px-3.5 py-2 text-base"
+        >
+          No matching tags
+        </p>
       </div>
     </div>
 
     <header class="flex items-center gap-1.5 px-5 pb-3">
       <div class="brand-fill h-1.5 w-1.5 rounded-full" />
-      <span class="text-muted-foreground text-xs">
+      <span class="text-muted-foreground text-sm">
         {{ notes.notes.length }} {{ notes.notes.length === 1 ? 'note' : 'notes' }}
       </span>
       <div class="ml-auto flex min-w-0 items-center gap-1.5">
         <button
           v-if="notes.searchQuery"
           type="button"
-          class="text-primary bg-primary/10 flex min-w-0 items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium"
+          class="text-primary bg-primary/10 flex min-w-0 items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold"
           title="Clear search"
           @click="clearSearch"
         >
@@ -123,9 +203,9 @@ const listEmptyMessage = computed(() => {
           <X :size="10" class="shrink-0" />
         </button>
         <button
-          v-if="notes.tagFilter"
+          v-if="showTagChip"
           type="button"
-          class="text-primary bg-primary/10 flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium"
+          class="text-primary bg-primary/10 flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold"
           :title="`Clear #${notes.tagFilter} filter`"
           @click="notes.setTagFilter(notes.tagFilter)"
         >
@@ -145,7 +225,7 @@ const listEmptyMessage = computed(() => {
 
     <div v-else-if="notes.notes.length === 0" class="px-5 py-16 text-center">
       <BookOpen :size="28" class="text-muted-foreground/40 mx-auto mb-3" :stroke-width="1.5" />
-      <p class="text-muted-foreground text-sm">{{ listEmptyMessage }}</p>
+      <p class="text-muted-foreground text-base">{{ listEmptyMessage }}</p>
     </div>
 
     <ul v-else class="flex-1 space-y-1.5 overflow-y-auto px-3 pb-3">
@@ -166,14 +246,14 @@ const listEmptyMessage = computed(() => {
             :style="{ background: `linear-gradient(180deg, ${note.colorFrom}, ${note.colorTo})` }"
           />
           <div class="mb-1 flex items-start justify-between gap-2 pl-1">
-            <span class="truncate text-sm font-semibold">{{ note.title || 'Untitled' }}</span>
+            <span class="truncate text-base font-semibold">{{ note.title || 'Untitled' }}</span>
             <Star
               v-if="note.starred"
               :size="11"
               class="mt-0.5 shrink-0 fill-amber-400 text-amber-400"
             />
           </div>
-          <p class="text-muted-foreground mb-2.5 line-clamp-2 pl-1 text-xs leading-relaxed">
+          <p class="text-muted-foreground mb-2.5 line-clamp-2 pl-1 text-sm leading-relaxed">
             {{ preview(note.body) }}
           </p>
           <div class="flex items-center gap-2 pl-1">
@@ -185,7 +265,7 @@ const listEmptyMessage = computed(() => {
               <span
                 v-for="name in (note.tags ?? []).slice(0, 2)"
                 :key="name"
-                class="max-w-20 truncate rounded-lg px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                class="max-w-20 truncate rounded-lg px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap"
                 :style="{
                   background: `${note.colorFrom}1f`,
                   color: note.colorFrom,
@@ -199,5 +279,16 @@ const listEmptyMessage = computed(() => {
         </button>
       </li>
     </ul>
+
+    <button
+      v-if="!sidebarOpen"
+      type="button"
+      title="New note"
+      aria-label="New note"
+      class="playful brand-fill absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white"
+      @click="emit('create')"
+    >
+      <Plus :size="14" :stroke-width="2.5" />
+    </button>
   </section>
 </template>

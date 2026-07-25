@@ -5,8 +5,8 @@ import { Tag, X, Hash } from '@lucide/vue';
 const props = defineProps({
   modelValue: { type: Array, required: true },
   suggestions: { type: Array, default: () => [] },
-  accentFrom: { type: String, default: '#2f7d55' },
-  accentTo: { type: String, default: '#6ba368' },
+  accentFrom: { type: String, default: '#059669' },
+  accentTo: { type: String, default: '#65a30d' },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -63,7 +63,7 @@ function onKeydown(event) {
     <span
       v-for="name in modelValue"
       :key="name"
-      class="group inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-semibold"
+      class="group inline-flex items-center gap-1 rounded-xl px-3 py-1 text-sm font-bold"
       :style="{
         background: `linear-gradient(135deg, ${accentFrom}22, ${accentTo}15)`,
         color: accentFrom,
@@ -87,7 +87,7 @@ function onKeydown(event) {
         type="text"
         placeholder="Add tag…"
         aria-label="Add tag"
-        class="placeholder:text-muted-foreground/40 text-muted-foreground w-24 bg-transparent text-xs outline-none"
+        class="placeholder:text-muted-foreground/40 text-muted-foreground w-24 bg-transparent text-base outline-none"
         @focus="focused = true"
         @blur="focused = false"
         @keydown="onKeydown"
@@ -100,7 +100,7 @@ function onKeydown(event) {
         <li v-for="name in matches" :key="name">
           <button
             type="button"
-            class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs transition-colors"
+            class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-base transition-colors"
             @mousedown.prevent="commit(name)"
           >
             <Hash :size="10" :style="{ color: accentFrom }" />

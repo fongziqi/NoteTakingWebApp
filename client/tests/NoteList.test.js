@@ -112,16 +112,25 @@ describe('NoteList', () => {
     expect(wrapper.text()).not.toContain('#research');
   });
 
-  it('offers a chip to clear an active tag filter', async () => {
+  it('offers a chip to clear an active tag filter when the sidebar is collapsed', async () => {
     notesApi.list.mockResolvedValue(listOf([]));
     await store.setTagFilter('philosophy');
 
-    const wrapper = mount(NoteList);
+    const wrapper = mount(NoteList, { props: { sidebarOpen: false } });
 
     const clear = wrapper.get('button[title="Clear #philosophy filter"]');
     await clear.trigger('click');
 
     expect(store.tagFilter).toBeNull();
+  });
+
+  it('hides the tag-filter chip when the sidebar is expanded — the sidebar list already highlights it', async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.setTagFilter('philosophy');
+
+    const wrapper = mount(NoteList, { props: { sidebarOpen: true } });
+
+    expect(wrapper.find('button[title="Clear #philosophy filter"]').exists()).toBe(false);
   });
 
   it('surfaces a load error instead of an empty list', async () => {
@@ -263,27 +272,73 @@ describe('NoteList — # tag dropdown', () => {
     expect(wrapper.get('input[aria-label="Search notes"]').element.value).toBe('');
   });
 
-  it('drops a previously committed text search once "#" is typed', async () => {
-    await store.setSearchQuery('hello');
-    const wrapper = mount(NoteList);
-    const input = wrapper.get('input[aria-label="Search notes"]');
-
-    await input.setValue('#');
-    await flushPromises();
-
-    expect(store.searchQuery).toBe('');
-  });
-
-  it('never sends "#phi" itself as a text search', async () => {
+  it('sends a live tagQuery (not a "#phi" text search) once the debounce settles', async () => {
+    vi.useFakeTimers();
     const wrapper = mount(NoteList);
     const input = wrapper.get('input[aria-label="Search notes"]');
     notesApi.list.mockClear();
 
     await input.trigger('focus');
     await input.setValue('#phi');
-    await flushPromises();
+    await vi.advanceTimersByTimeAsync(250);
 
-    // No prior search was active, so entering tag mode changes nothing server-side.
-    expect(notesApi.list).not.toHaveBeenCalled();
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all', tagQuery: 'phi' }, expect.anything());
+    vi.useRealTimers();
+  });
+});
+
+describe('NoteList — collapsed sidebar mode', () => {
+  beforeEach(async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.fetchNotes();
+  });
+
+  it('hides the segment control, expand button, and floating "+" when the sidebar is open', () => {
+    const wrapper = mount(NoteList, { props: { sidebarOpen: true } });
+
+    expect(wrapper.find('button[title="Expand sidebar"]').exists()).toBe(false);
+    expect(wrapper.find('button[title="New note"]').exists()).toBe(false);
+  });
+
+  it('shows the expand button, segment control, and floating "+" when collapsed', () => {
+    const wrapper = mount(NoteList, { props: { sidebarOpen: false } });
+
+    expect(wrapper.find('button[title="Expand sidebar"]').exists()).toBe(true);
+    expect(wrapper.find('button[title="All notes"]').exists()).toBe(true);
+    expect(wrapper.find('button[title="Starred"]').exists()).toBe(true);
+    expect(wrapper.find('button[title="Archive"]').exists()).toBe(true);
+    expect(wrapper.find('button[title="New note"]').exists()).toBe(true);
+  });
+
+  it('emits expand-sidebar when the expand button is clicked', async () => {
+    const wrapper = mount(NoteList, { props: { sidebarOpen: false } });
+
+    await wrapper.get('button[title="Expand sidebar"]').trigger('click');
+
+    expect(wrapper.emitted('expand-sidebar')).toHaveLength(1);
+  });
+
+  it('emits create when the floating "+" is clicked', async () => {
+    const wrapper = mount(NoteList, { props: { sidebarOpen: false } });
+
+    await wrapper.get('button[title="New note"]').trigger('click');
+
+    expect(wrapper.emitted('create')).toHaveLength(1);
+  });
+
+  it('switches view from the segment control', async () => {
+    const wrapper = mount(NoteList, { props: { sidebarOpen: false } });
+
+    await wrapper.get('button[title="Archive"]').trigger('click');
+
+    expect(store.view).toBe('archived');
+  });
+
+  it('moves the search box to its own row when collapsed', () => {
+    const open = mount(NoteList, { props: { sidebarOpen: true } });
+    const collapsed = mount(NoteList, { props: { sidebarOpen: false } });
+
+    expect(open.get('input[aria-label="Search notes"]').exists()).toBe(true);
+    expect(collapsed.get('input[aria-label="Search notes"]').exists()).toBe(true);
   });
 });

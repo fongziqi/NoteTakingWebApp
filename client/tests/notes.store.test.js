@@ -263,6 +263,81 @@ describe('notes store — search', () => {
   });
 });
 
+describe('notes store — # live tag search', () => {
+  it('detects a leading # and exposes the text after it', async () => {
+    const store = useNotesStore();
+
+    await store.setSearchQuery('#phi');
+
+    expect(store.isTagSearch).toBe(true);
+    expect(store.tagSearchText).toBe('phi');
+  });
+
+  it('is not a tag search without a leading #', async () => {
+    const store = useNotesStore();
+
+    await store.setSearchQuery('philosophy');
+
+    expect(store.isTagSearch).toBe(false);
+    expect(store.tagSearchText).toBe('');
+  });
+
+  it('sends tagQuery instead of q while in tag-search mode', async () => {
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('#phi');
+
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all', tagQuery: 'phi' }, expect.anything());
+  });
+
+  it('sends nothing extra for a bare "#" with no text after it', async () => {
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('#');
+
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all' }, expect.anything());
+  });
+
+  it('combines tagQuery with a committed exact tag filter', async () => {
+    const store = useNotesStore();
+    await store.setTagFilter('philosophy');
+    notesApi.list.mockClear();
+
+    await store.setSearchQuery('#wri');
+
+    expect(notesApi.list).toHaveBeenCalledWith(
+      { view: 'all', tag: 'philosophy', tagQuery: 'wri' },
+      expect.anything(),
+    );
+  });
+
+  it('selectSearchTag commits the tag filter and clears the search box', async () => {
+    const store = useNotesStore();
+    await store.setSearchQuery('#phi');
+    notesApi.list.mockClear();
+
+    await store.selectSearchTag('philosophy');
+
+    expect(store.tagFilter).toBe('philosophy');
+    expect(store.searchQuery).toBe('');
+    expect(store.isTagSearch).toBe(false);
+    expect(notesApi.list).toHaveBeenCalledWith({ view: 'all', tag: 'philosophy' }, expect.anything());
+  });
+
+  it('selectSearchTag always sets, unlike setTagFilter which toggles', async () => {
+    const store = useNotesStore();
+    await store.selectSearchTag('philosophy');
+
+    await store.selectSearchTag('philosophy');
+
+    expect(store.tagFilter).toBe('philosophy');
+  });
+});
+
 describe('notes store — request cancellation', () => {
   it('a slower earlier fetch does not clobber a faster later one', async () => {
     const store = useNotesStore();

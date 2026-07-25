@@ -25,9 +25,13 @@ const tagListSchema = z
   .array(z.string().trim().min(1, 'Required').max(40, 'Must be 40 characters or fewer'))
   .max(20, 'A note may carry at most 20 tags');
 
+/** The picker only ever offers the fixed palette; the service checks the exact pair. */
+const hexColorSchema = z.string().regex(/^#[0-9a-f]{6}$/i, 'Must be a hex color like #059669');
+
 const listQuerySchema = z.object({
   view: z.enum(['all', 'starred', 'archived']).default('all'),
   tag: z.string().trim().min(1).max(40).optional(),
+  tagQuery: z.string().trim().min(1).max(40).optional(),
   q: z.string().trim().min(1).max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
@@ -46,13 +50,15 @@ const patchSchema = z
     starred: z.boolean(),
     archived: z.boolean(),
     tags: tagListSchema,
+    colorFrom: hexColorSchema,
+    colorTo: hexColorSchema,
   })
   .partial();
 
 notesRouter.get('/notes', validate(listQuerySchema, 'query'), async (req, res) => {
   const db = await getDb();
-  const { view, tag, q, limit, offset } = req.query;
-  res.json(await listNotes(db, req.user.id, { view, tag, q, limit, offset }));
+  const { view, tag, tagQuery, q, limit, offset } = req.query;
+  res.json(await listNotes(db, req.user.id, { view, tag, tagQuery, q, limit, offset }));
 });
 
 notesRouter.post('/notes', validate(createSchema), async (req, res) => {

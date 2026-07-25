@@ -1,53 +1,140 @@
 # Applied design configuration (tweaks)
 
-These override the imported prototype's defaults. Requested by the user on
-2026-07-26. The imported files (`App.reference.tsx`, `theme.css`) are kept
-verbatim; this file is the authoritative set of overrides for the Vue build.
+**Superseded 2026-07-26.** The canonical source is no longer the `App.tsx`
+React export — it's `../vue-js-note-management-apps/project/Notes App.dc.html`,
+a parameterized Claude Design component with its own embedded props schema.
+That schema uses the *exact same knob names* the tweaks below were already
+written against (`theme`, `surface`, `motion`, `editorContainer`, `fontScale`,
+`sidebarWidth`, `listWidth`, `editorMaxWidth`) — so nothing here was wasted,
+but several values were previously **approximated** and are now **exact**,
+pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 
-## Exact, unambiguous overrides — apply as-is
+## Exact tweak values (confirmed against the canonical file)
 
-| Knob | Value | Overrides prototype default | Where it lands in the Vue build |
-| --- | --- | --- | --- |
-| **Surface** | glass | (same — glassmorphism kept) | Frosted panels stay: `backdrop-blur`, translucent white fills, 1px white borders |
-| **Motion** | playful | (same family, dialled up) | Springy hovers/taps, layout transitions, wobble on star, etc. Use `@vueuse/motion`; keep it lively, not subtle |
-| **Editor container** | on | prototype editor is full-bleed centered | Editor content sits inside a discrete contained surface (a bounded glass card), not open on the page |
-| **Scale** | 0.8 | 1.0 | Global density factor 0.8 — multiply the base spacing/type scale (e.g. root `font-size: 12.8px` off 16px, or an equivalent token scale). Pin the exact mechanism when the client is scaffolded |
-| **Sidebar width** | 190px | 230px | Sidebar fixed width |
-| **List width** | 260px | 288px (`w-72`) | Note-list column fixed width |
-| **Editor max width** | 640px | 672px (`max-w-2xl`) | Max width of the editor content column |
-
-## Forest theme (LOCKED)
-
-The **forest** theme replaces the prototype's purple/pink brand with the green
-palette below. **Locked 2026-07-26** — these are the authoritative chrome tokens
-for the Vue build. Everywhere the imported files use a purple hue or a
-`rgba(103,80,232,…)` glow, substitute the forest equivalent.
-
-| Token | Was (purple) | Forest (locked) |
+| Knob | Value | Note |
 | --- | --- | --- |
-| `--primary` | `#6750e8` | `#2f7d55` (forest green) |
-| `--primary-foreground` | `#ffffff` | `#ffffff` |
-| `--accent` | `#e8509a` | `#6ba368` (moss/leaf) |
-| `--accent-foreground` | `#ffffff` | `#ffffff` |
-| `--background` | `#eef0f8` | `#eef3ee` (misty green-white) |
-| `--foreground` | `#1c1a2e` | `#1b2a20` (deep pine) |
-| `--muted-foreground` | `#7b7897` | `#6c7d70` |
-| `--secondary` | `#f0edff` | `#e7f0e7` |
-| `--ring` / `--sidebar-primary` | `#6750e8` | `#2f7d55` |
-| `--border` | `rgba(103,80,232,0.12)` | `rgba(47,125,85,0.12)` |
-| brand gradient | `#6750e8 → #e8509a` | `#2f7d55 → #6ba368` |
-| glow / shadow tint | `rgba(103,80,232,…)` | `rgba(47,125,85,…)` |
-| app bg mesh | violet/pink/cyan/emerald | shift toward greens (pine / moss / sage / teal), same low opacities |
+| **theme** | `forest` | exact hexes below — supersedes the invented palette |
+| **surface** | `glass` | exact tokens below |
+| **motion** | `playful` | exact curve/timing below |
+| **editorContainer** | `true` | file's own default is `false`; we override on |
+| **fontScale** | `0.8` | **is** the file's default — not a shrink from 1.0, just its baseline. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
+| **sidebarWidth** | `190` px | file's own default |
+| **listWidth** | `260` px | file's own default |
+| **editorMaxWidth** | `640` px | file's own default |
 
-## Remaining minor open item
+## Forest theme (exact, from `THEMES.forest`)
 
-### Per-note accent gradients
-The 5 per-note gradients (violet/blue/rose/emerald/amber) are a **separate**
-palette from the chrome theme. Open question: keep the rainbow set as-is under a
-forest theme, or re-tune them to green-leaning naturals? Default assumption:
-**keep as-is** unless you say otherwise.
+```
+from: #059669, to: #65a30d
+tint base: rgb(5,150,105)   — used at low opacity for glows/tints/active states
+background mesh: linear-gradient(135deg,#ecfdf5 0%,#f0fdf4 30%,#f7fee7 55%,#eff6ff 80%,#ecfeff 100%)
+blob 1: rgba(52,211,153,0.32)
+blob 2: rgba(163,230,53,0.26)
+blob 3: rgba(45,212,191,0.22)
+```
 
-## Not specified (left at prototype defaults)
-- Dark mode: prototype runs light-only; `theme.css` has a dark block but it's
-  unused. No instruction given — staying light-only.
-- Font: Inter (unchanged).
+This **replaces** the invented `#2f7d55 → #6ba368` palette locked earlier in
+this file — that palette is wrong, superseded, do not use it.
+
+## Surface: glass (exact, from `SURFACES.glass`)
+
+```
+panelBg:          rgba(255,255,255,0.85)   — sidebar & list panel background
+panelBorder:      1px solid rgba(255,255,255,0.7)
+cardBg:           rgba(255,255,255,0.35)   — inactive note-list row
+cardBorder:       1px solid rgba(255,255,255,0.5)
+cardActiveBg:     linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))
+cardActiveBorder: 1px solid rgba(255,255,255,0.85)
+textareaBg:       rgba(255,255,255,0.6)    — matches our existing .neu
+dialogBg:         rgba(255,255,255,0.92)   — modals/popovers (new: delete-confirm, color picker, suggestions)
+radius multiplier: 1  (glass uses literal px radii, e.g. r(16) = 16px)
+```
+
+## Motion: playful (exact, from `MOTIONS.playful`)
+
+```
+hover:  translateY(-2px) scale(1.02)
+press:  scale(0.96)
+duration: .15s
+easing:   cubic-bezier(.34, 1.56, .64, 1)   — a "back-out" bounce, overshoots slightly
+entrance: card/dialog mount animations enabled (cardIn, popIn keyframes)
+```
+
+## Type scale (exact — this is the reconciliation the earlier "scale: 0.8"
+tweak was approximating)
+
+`fontScale` multiplies **only** these base sizes — nothing else:
+
+| Token | Base × 0.8 | Used for |
+| --- | --- | --- |
+| `szXs` | 9 → **7.2px** | tag chips on note-list rows |
+| `szSm` | 10.5 → **8.4px** | muted meta text, counts, footer |
+| `szMd` | 12 → **9.6px** | body text default: brand name, nav labels' companion sizes, buttons, search input, dialog body |
+| `szLg` | 13 → **10.4px** | nav item labels, editor body/textarea (line-height 1.7) |
+| `szXl` | 15 → **12px** | dialog title |
+| `szTitle` | 24 → **19.2px** | editor title input, weight 800 |
+
+Icons, padding, gap, and border-radius are **fixed literal px** in the source
+— confirmed not to pass through `fontScale`. **Decision:** our root
+`font-size: 12.8px` mechanism (Phase 0) scaled *everything* uniformly and is
+being retired — replaced with named text-size tokens matching the table
+above, applied only to text. Spacing/icon/radius utility classes revert to
+their ordinary (unscaled) values.
+
+## Decisions confirmed 2026-07-26
+
+- **Layout model: responsive, not fixed-canvas.** The file renders as a fixed
+  1320×743 "stage" scaled via CSS `transform` to fit the window (a Claude
+  Design presentation convention). The production app stays a normal
+  responsive fill — the stage-scaling approach isn't adopted.
+- **Type scale: reconciled to the exact values above**, decoupled from
+  spacing/icon sizing.
+- **`#tag` live substring search: added.** Typing `#word` filters live by
+  substring across all tags immediately (not gated on picking a suggestion).
+  Needs a server-side loose tag-match query param — implemented as
+  `tagQuery=` alongside the existing exact `tag=`.
+- **Sidebar collapse: full parity.** Collapsing swaps in an alternate
+  header — a 3-icon view-segment control (All/Starred/Archive), the search
+  box drops to its own row below, a floating circular "+" appears
+  bottom-right of the list, and the tag-filter chip only renders in this
+  collapsed mode (expanded mode indicates the active tag via highlight in
+  the sidebar list itself, no redundant chip).
+
+## Gaps found beyond the original 3 tweaks (now also in scope)
+
+- **Tag delete from the sidebar list.** The file's tag rows have a
+  hover-revealed × that removes that tag from every note carrying it. We had
+  the store/API wired but no UI trigger anywhere — added.
+- **Manual note-color picker.** Click the colored dot in the editor toolbar
+  → a popover of the same 5 fixed gradient swatches → pick one to recolor
+  the note (persisted). Server needs to accept `colorFrom`/`colorTo` on
+  `PATCH /notes/:id`, validated as an exact pair from the fixed 5-preset
+  palette (never arbitrary hex).
+- **Delete confirmation.** The file confirms before deleting ("Delete
+  note? ... This can't be undone.") — we deleted immediately. No server
+  change needed; the existing `DELETE /notes/:id` is unchanged, just gated
+  behind a client-side confirm step.
+
+## Where we deliberately differ from the file (not gaps — additions kept)
+
+- **Three contextual empty-list messages** ("no notes yet" / "no matches for
+  X" / "no notes tagged #Y") vs. the file's one generic "No notes found".
+  Kept — this is our own improvement, not a fidelity issue.
+- **A "clear search" chip** in the list header. The file has no such chip
+  (only a tag-filter chip, and only in collapsed mode). Kept as our own
+  addition; harmless alongside the file's tag-chip behaviour.
+
+## Per-note accent gradients — unchanged
+
+Confirmed identical to what we already built — same 5 pairs, same order,
+straight from the file's `GRADIENTS` array:
+
+| # | accentFrom | accentTo |
+| --- | --- | --- |
+| 0 | `#8b5cf6` | `#d946ef` |
+| 1 | `#3b82f6` | `#14b8a6` |
+| 2 | `#f43f5e` | `#f97316` |
+| 3 | `#10b981` | `#84cc16` |
+| 4 | `#f59e0b` | `#f97316` |
+
+No re-tuning needed — resolved.

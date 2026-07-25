@@ -1,5 +1,5 @@
 import { ApiError } from '../lib/ApiError.js';
-import { randomGradient } from '../lib/noteGradients.js';
+import { randomGradient, NOTE_GRADIENTS } from '../lib/noteGradients.js';
 import { normaliseTag } from '../lib/normaliseTag.js';
 import { setNoteTags, tagsForNotes } from './tagsService.js';
 
@@ -11,7 +11,20 @@ const PATCHABLE = {
   body: 'body',
   starred: 'starred',
   archived: 'archived',
+  colorFrom: 'color_from',
+  colorTo: 'color_to',
 };
+
+/**
+ * The note-color picker only ever offers the fixed 5-preset palette — never
+ * arbitrary hex — so a patch must name an exact, matching pair.
+ */
+function assertKnownGradientPair(colorFrom, colorTo) {
+  const isKnown = NOTE_GRADIENTS.some((g) => g.from === colorFrom && g.to === colorTo);
+  if (!isKnown) {
+    throw ApiError.validation({ colorFrom: 'Must be one of the fixed note colors' });
+  }
+}
 
 const toPublicNote = (row, tags = []) => ({
   id: row.id,
@@ -39,11 +52,18 @@ function viewClause(view) {
   }
 }
 
-/** Restricts to notes carrying a given tag, without a join that duplicates rows. */
+/** Restricts to notes carrying a given tag exactly — the committed sidebar/dropdown filter. */
 const TAG_FILTER = `AND EXISTS (
   SELECT 1 FROM note_tags nt
   JOIN tags t ON t.id = nt.tag_id
   WHERE nt.note_id = notes.id AND t.name = ?
+)`;
+
+/** Restricts to notes carrying any tag whose name contains the substring — the live "#word" search. */
+const TAG_SUBSTRING_FILTER = `AND EXISTS (
+  SELECT 1 FROM note_tags nt
+  JOIN tags t ON t.id = nt.tag_id
+  WHERE nt.note_id = notes.id AND t.name LIKE ? ESCAPE '\\'
 )`;
 
 /**
@@ -57,11 +77,15 @@ const SEARCH_FILTER = 'AND (title LIKE ? ESCAPE \'\\\' OR body LIKE ? ESCAPE \'\
 export async function listNotes(
   db,
   userId,
-  { view = 'all', tag, q, limit = DEFAULT_LIMIT, offset = 0 } = {},
+  { view = 'all', tag, tagQuery, q, limit = DEFAULT_LIMIT, offset = 0 } = {},
 ) {
   const filter = viewClause(view);
   const normalisedTag = tag ? normaliseTag(tag) : null;
   const tagClause = normalisedTag ? TAG_FILTER : '';
+
+  const trimmedTagQuery = tagQuery?.trim();
+  const tagQueryClause = trimmedTagQuery ? TAG_SUBSTRING_FILTER : '';
+  const tagQueryPattern = trimmedTagQuery ? `%${escapeLike(normaliseTag(trimmedTagQuery))}%` : null;
 
   const trimmedQuery = q?.trim();
   const searchClause = trimmedQuery ? SEARCH_FILTER : '';
@@ -70,18 +94,20 @@ export async function listNotes(
   // Order matters: these are positional parameters, matched to the clauses above.
   const params = [
     ...(normalisedTag ? [normalisedTag] : []),
+    ...(tagQueryPattern ? [tagQueryPattern] : []),
     ...(searchPattern ? [searchPattern, searchPattern] : []),
   ];
 
   const { total } = await db.get(
-    `SELECT COUNT(*) AS total FROM notes WHERE user_id = ? ${filter} ${tagClause} ${searchClause}`,
+    `SELECT COUNT(*) AS total FROM notes
+     WHERE user_id = ? ${filter} ${tagClause} ${tagQueryClause} ${searchClause}`,
     userId,
     ...params,
   );
 
   const rows = await db.all(
     `SELECT * FROM notes
-     WHERE user_id = ? ${filter} ${tagClause} ${searchClause}
+     WHERE user_id = ? ${filter} ${tagClause} ${tagQueryClause} ${searchClause}
      ORDER BY updated_at DESC, id DESC
      LIMIT ? OFFSET ?`,
     userId,
@@ -148,6 +174,13 @@ export async function createNote(db, userId, { title = '', body = '', tags } = {
 export async function updateNote(db, userId, id, patch = {}) {
   // Confirms ownership before writing; throws 404 when absent or not ours.
   await getNote(db, userId, id);
+
+  if ('colorFrom' in patch || 'colorTo' in patch) {
+    if (!patch.colorFrom || !patch.colorTo) {
+      throw ApiError.validation({ colorFrom: 'colorFrom and colorTo must be sent together' });
+    }
+    assertKnownGradientPair(patch.colorFrom, patch.colorTo);
+  }
 
   const entries = Object.entries(patch).filter(([key]) => key in PATCHABLE);
   const hasTags = Array.isArray(patch.tags);

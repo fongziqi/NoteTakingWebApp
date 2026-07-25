@@ -8,11 +8,16 @@ vi.mock('@/api/notes.js', () => ({
 vi.mock('@/api/auth.js', () => ({
   authApi: { register: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() },
 }));
+vi.mock('@/api/tags.js', () => ({
+  tagsApi: { list: vi.fn(), create: vi.fn(), remove: vi.fn() },
+}));
 
 const { notesApi } = await import('@/api/notes.js');
 const { authApi } = await import('@/api/auth.js');
+const { tagsApi } = await import('@/api/tags.js');
 const { useNotesStore } = await import('@/stores/notes.js');
 const { useAuthStore } = await import('@/stores/auth.js');
+const { useTagsStore } = await import('@/stores/tags.js');
 const { default: AppSidebar } = await import('@/components/AppSidebar.vue');
 
 const countsOf = (all, starred, archived) => {
@@ -89,5 +94,41 @@ describe('AppSidebar', () => {
     await notes.refreshCounts();
 
     expect(mount(AppSidebar).text()).toContain('E');
+  });
+
+  it('emits collapse rather than hiding itself', async () => {
+    countsOf(0, 0, 0);
+    await notes.refreshCounts();
+    const wrapper = mount(AppSidebar, { props: { open: true } });
+
+    await wrapper.get('button[title="Collapse sidebar"]').trigger('click');
+
+    expect(wrapper.emitted('collapse')).toHaveLength(1);
+  });
+
+  it('shrinks its width to 0 when open is false', async () => {
+    countsOf(0, 0, 0);
+    await notes.refreshCounts();
+
+    const wrapper = mount(AppSidebar, { props: { open: false } });
+
+    expect(wrapper.element.style.width).toBe('0px');
+  });
+
+  it('deletes a tag via its hover-revealed delete button', async () => {
+    countsOf(0, 0, 0);
+    await notes.refreshCounts();
+    tagsApi.list.mockResolvedValue({
+      data: [{ id: 1, name: 'philosophy', noteCount: 2 }],
+    });
+    tagsApi.remove.mockResolvedValue(null);
+    const tags = useTagsStore();
+    await tags.fetchTags();
+    const wrapper = mount(AppSidebar);
+
+    await wrapper.get('button[aria-label="Delete tag philosophy"]').trigger('click');
+
+    expect(tagsApi.remove).toHaveBeenCalledWith(1);
+    expect(tags.tags).toHaveLength(0);
   });
 });

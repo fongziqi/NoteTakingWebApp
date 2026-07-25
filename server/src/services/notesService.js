@@ -1,5 +1,7 @@
 import { ApiError } from '../lib/ApiError.js';
 import { randomGradient } from '../lib/noteGradients.js';
+import { normaliseTag } from '../lib/normaliseTag.js';
+import { setNoteTags, tagsForNotes } from './tagsService.js';
 
 const DEFAULT_LIMIT = 50;
 
@@ -11,7 +13,7 @@ const PATCHABLE = {
   archived: 'archived',
 };
 
-const toPublicNote = (row) => ({
+const toPublicNote = (row, tags = []) => ({
   id: row.id,
   title: row.title,
   body: row.body,
@@ -19,6 +21,7 @@ const toPublicNote = (row) => ({
   colorTo: row.color_to,
   starred: Boolean(row.starred),
   archived: Boolean(row.archived),
+  tags,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -28,35 +31,57 @@ function viewClause(view) {
   switch (view) {
     case 'starred':
       // Starred excludes archived — an archived note isn't in the working set.
-      return { sql: 'AND starred = 1 AND archived = 0', params: [] };
+      return 'AND starred = 1 AND archived = 0';
     case 'archived':
-      return { sql: 'AND archived = 1', params: [] };
+      return 'AND archived = 1';
     default:
-      return { sql: 'AND archived = 0', params: [] };
+      return 'AND archived = 0';
   }
 }
 
-export async function listNotes(db, userId, { view = 'all', limit = DEFAULT_LIMIT, offset = 0 } = {}) {
-  const { sql: filter, params } = viewClause(view);
+/** Restricts to notes carrying a given tag, without a join that duplicates rows. */
+const TAG_FILTER = `AND EXISTS (
+  SELECT 1 FROM note_tags nt
+  JOIN tags t ON t.id = nt.tag_id
+  WHERE nt.note_id = notes.id AND t.name = ?
+)`;
+
+export async function listNotes(
+  db,
+  userId,
+  { view = 'all', tag, limit = DEFAULT_LIMIT, offset = 0 } = {},
+) {
+  const filter = viewClause(view);
+  const normalisedTag = tag ? normaliseTag(tag) : null;
+  const tagClause = normalisedTag ? TAG_FILTER : '';
+  const tagParams = normalisedTag ? [normalisedTag] : [];
 
   const { total } = await db.get(
-    `SELECT COUNT(*) AS total FROM notes WHERE user_id = ? ${filter}`,
+    `SELECT COUNT(*) AS total FROM notes WHERE user_id = ? ${filter} ${tagClause}`,
     userId,
-    ...params,
+    ...tagParams,
   );
 
   const rows = await db.all(
     `SELECT * FROM notes
-     WHERE user_id = ? ${filter}
+     WHERE user_id = ? ${filter} ${tagClause}
      ORDER BY updated_at DESC, id DESC
      LIMIT ? OFFSET ?`,
     userId,
-    ...params,
+    ...tagParams,
     limit,
     offset,
   );
 
-  return { data: rows.map(toPublicNote), meta: { total, limit, offset } };
+  const tagMap = await tagsForNotes(
+    db,
+    rows.map((row) => row.id),
+  );
+
+  return {
+    data: rows.map((row) => toPublicNote(row, tagMap.get(row.id) ?? [])),
+    meta: { total, limit, offset },
+  };
 }
 
 /**
@@ -67,26 +92,40 @@ export async function listNotes(db, userId, { view = 'all', limit = DEFAULT_LIMI
 export async function getNote(db, userId, id) {
   const row = await db.get('SELECT * FROM notes WHERE id = ? AND user_id = ?', id, userId);
   if (!row) throw ApiError.notFound('Note not found');
-  return toPublicNote(row);
+
+  const tagMap = await tagsForNotes(db, [row.id]);
+  return toPublicNote(row, tagMap.get(row.id) ?? []);
 }
 
-export async function createNote(db, userId, { title = '', body = '' } = {}) {
+export async function createNote(db, userId, { title = '', body = '', tags } = {}) {
   const now = Date.now();
   const { from, to } = randomGradient();
 
-  const result = await db.run(
-    `INSERT INTO notes (user_id, title, body, color_from, color_to, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    userId,
-    title,
-    body,
-    from,
-    to,
-    now,
-    now,
-  );
+  // The note and its tags land together or not at all.
+  await db.exec('BEGIN');
+  try {
+    const result = await db.run(
+      `INSERT INTO notes (user_id, title, body, color_from, color_to, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      userId,
+      title,
+      body,
+      from,
+      to,
+      now,
+      now,
+    );
 
-  return getNote(db, userId, result.lastID);
+    if (tags) {
+      await setNoteTags(db, userId, result.lastID, tags);
+    }
+
+    await db.exec('COMMIT');
+    return getNote(db, userId, result.lastID);
+  } catch (error) {
+    await db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export async function updateNote(db, userId, id, patch = {}) {
@@ -94,23 +133,43 @@ export async function updateNote(db, userId, id, patch = {}) {
   await getNote(db, userId, id);
 
   const entries = Object.entries(patch).filter(([key]) => key in PATCHABLE);
-  if (entries.length === 0) return getNote(db, userId, id);
+  const hasTags = Array.isArray(patch.tags);
+  if (entries.length === 0 && !hasTags) return getNote(db, userId, id);
 
-  const assignments = entries.map(([key]) => `${PATCHABLE[key]} = ?`);
-  const values = entries.map(([, value]) => (typeof value === 'boolean' ? Number(value) : value));
+  await db.exec('BEGIN');
+  try {
+    if (entries.length > 0) {
+      const assignments = entries.map(([key]) => `${PATCHABLE[key]} = ?`);
+      const values = entries.map(([, value]) =>
+        typeof value === 'boolean' ? Number(value) : value,
+      );
 
-  await db.run(
-    `UPDATE notes SET ${assignments.join(', ')}, updated_at = ? WHERE id = ? AND user_id = ?`,
-    ...values,
-    Date.now(),
-    id,
-    userId,
-  );
+      await db.run(
+        `UPDATE notes SET ${assignments.join(', ')}, updated_at = ? WHERE id = ? AND user_id = ?`,
+        ...values,
+        Date.now(),
+        id,
+        userId,
+      );
+    }
+
+    if (hasTags) {
+      await setNoteTags(db, userId, id, patch.tags);
+      // A tag change is an edit to the note, even with no column touched.
+      await db.run('UPDATE notes SET updated_at = ? WHERE id = ? AND user_id = ?', Date.now(), id, userId);
+    }
+
+    await db.exec('COMMIT');
+  } catch (error) {
+    await db.exec('ROLLBACK');
+    throw error;
+  }
 
   return getNote(db, userId, id);
 }
 
 export async function deleteNote(db, userId, id) {
+  // note_tags rows disappear via ON DELETE CASCADE.
   const result = await db.run('DELETE FROM notes WHERE id = ? AND user_id = ?', id, userId);
   if (result.changes === 0) throw ApiError.notFound('Note not found');
 }

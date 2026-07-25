@@ -20,16 +20,23 @@ const idSchema = z.object({
   id: z.coerce.number().int().positive('Must be a positive integer'),
 });
 
+/** Tag names are normalised server-side; the client may send any casing. */
+const tagListSchema = z
+  .array(z.string().trim().min(1, 'Required').max(40, 'Must be 40 characters or fewer'))
+  .max(20, 'A note may carry at most 20 tags');
+
 const listQuerySchema = z.object({
   view: z.enum(['all', 'starred', 'archived']).default('all'),
+  tag: z.string().trim().min(1).max(40).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
-  // `q`, `tag` and `category` filters arrive in Phases 3–5.
+  // `q` search and the `category` filter arrive in Phases 4–5.
 });
 
 const createSchema = z.object({
   title: z.string().max(200, 'Must be 200 characters or fewer').default(''),
   body: z.string().default(''),
+  tags: tagListSchema.optional(),
 });
 
 const patchSchema = z
@@ -38,13 +45,14 @@ const patchSchema = z
     body: z.string(),
     starred: z.boolean(),
     archived: z.boolean(),
+    tags: tagListSchema,
   })
   .partial();
 
 notesRouter.get('/notes', validate(listQuerySchema, 'query'), async (req, res) => {
   const db = await getDb();
-  const { view, limit, offset } = req.query;
-  res.json(await listNotes(db, req.user.id, { view, limit, offset }));
+  const { view, tag, limit, offset } = req.query;
+  res.json(await listNotes(db, req.user.id, { view, tag, limit, offset }));
 });
 
 notesRouter.post('/notes', validate(createSchema), async (req, res) => {

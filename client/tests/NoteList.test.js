@@ -18,6 +18,7 @@ const makeNote = (overrides = {}) => ({
   colorTo: '#d946ef',
   starred: false,
   archived: false,
+  tags: [],
   createdAt: Date.now(),
   updatedAt: Date.now(),
   ...overrides,
@@ -91,6 +92,31 @@ describe('NoteList', () => {
     const wrapper = mount(NoteList);
 
     expect(wrapper.text()).toContain('Nothing archived');
+  });
+
+  it('shows up to two tag chips on a row', async () => {
+    notesApi.list.mockResolvedValue(
+      listOf([makeNote({ tags: ['philosophy', 'writing', 'research'] })]),
+    );
+    await store.fetchNotes();
+
+    const wrapper = mount(NoteList);
+
+    expect(wrapper.text()).toContain('#philosophy');
+    expect(wrapper.text()).toContain('#writing');
+    expect(wrapper.text()).not.toContain('#research');
+  });
+
+  it('offers a chip to clear an active tag filter', async () => {
+    notesApi.list.mockResolvedValue(listOf([]));
+    await store.setTagFilter('philosophy');
+
+    const wrapper = mount(NoteList);
+
+    const clear = wrapper.get('button[title="Clear #philosophy filter"]');
+    await clear.trigger('click');
+
+    expect(store.tagFilter).toBeNull();
   });
 
   it('surfaces a load error instead of an empty list', async () => {

@@ -2,10 +2,13 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { Star, Archive, ArchiveRestore, Trash2, FileText, Check, LoaderCircle } from '@lucide/vue';
 import { useNotesStore } from '@/stores/notes.js';
+import { useTagsStore } from '@/stores/tags.js';
 import { useDebounceFn } from '@/composables/useDebounce.js';
 import { formatFull, countWords } from '@/lib/formatDate.js';
+import TagPicker from '@/components/TagPicker.vue';
 
 const notes = useNotesStore();
+const tags = useTagsStore();
 
 const note = computed(() => notes.selected);
 
@@ -59,6 +62,13 @@ autosize();
 async function toggle(field) {
   await save.flush();
   await notes.updateNote(note.value.id, { [field]: !note.value[field] });
+}
+
+/** Tag edits save at once — there is no keystroke stream to debounce. */
+async function onTagsChange(next) {
+  await save.flush();
+  await notes.updateNote(note.value.id, { tags: next });
+  await tags.fetchTags();
 }
 
 async function remove() {
@@ -155,6 +165,16 @@ async function remove() {
               aria-label="Note body"
               class="placeholder:text-muted-foreground/35 min-h-56 w-full resize-none bg-transparent text-base leading-7 outline-none"
               @input="onInput(); autosize()"
+            />
+          </div>
+
+          <div class="mt-6">
+            <TagPicker
+              :model-value="note.tags"
+              :suggestions="tags.names"
+              :accent-from="note.colorFrom"
+              :accent-to="note.colorTo"
+              @update:model-value="onTagsChange"
             />
           </div>
 

@@ -1,11 +1,15 @@
 <script setup>
-import { computed } from 'vue';
-import { Sparkles, Plus, AlignLeft, Star, Archive, LogOut } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { Sparkles, Plus, AlignLeft, Star, Archive, LogOut, ChevronDown, Hash } from '@lucide/vue';
 import { useNotesStore } from '@/stores/notes.js';
+import { useTagsStore } from '@/stores/tags.js';
 import { useAuthStore } from '@/stores/auth.js';
 
 const notes = useNotesStore();
+const tags = useTagsStore();
 const auth = useAuthStore();
+
+const tagsExpanded = ref(true);
 
 defineEmits(['create', 'sign-out']);
 
@@ -68,6 +72,40 @@ const initial = computed(() => auth.user?.displayName?.[0]?.toUpperCase() ?? '?'
         </span>
       </button>
     </nav>
+
+    <div v-if="tags.tags.length > 0" class="mt-5 min-h-0 flex-1 overflow-y-auto px-3">
+      <button
+        type="button"
+        class="text-muted-foreground hover:text-foreground flex w-full items-center gap-1.5 px-3 py-2 text-xs font-bold tracking-widest uppercase transition-colors"
+        @click="tagsExpanded = !tagsExpanded"
+      >
+        <ChevronDown
+          :size="11"
+          class="transition-transform"
+          :class="tagsExpanded ? '' : '-rotate-90'"
+        />
+        Tags
+      </button>
+
+      <ul v-if="tagsExpanded" class="flex flex-col gap-0.5">
+        <li v-for="tag in tags.tags" :key="tag.id">
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors"
+            :class="
+              notes.tagFilter === tag.name
+                ? 'bg-primary/10 text-primary font-medium'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            @click="notes.setTagFilter(tag.name)"
+          >
+            <Hash :size="11" />
+            <span class="flex-1 truncate text-left">{{ tag.name }}</span>
+            <span class="text-muted-foreground text-xs">{{ tag.noteCount }}</span>
+          </button>
+        </li>
+      </ul>
+    </div>
 
     <div class="mt-auto px-4 pt-4 pb-6">
       <div class="bg-border h-px w-full" />

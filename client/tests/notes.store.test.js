@@ -16,6 +16,7 @@ const makeNote = (overrides = {}) => ({
   colorTo: '#d946ef',
   starred: false,
   archived: false,
+  tags: [],
   createdAt: 1000,
   updatedAt: 2000,
   ...overrides,

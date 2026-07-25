@@ -9,6 +9,8 @@ export const useNotesStore = defineStore('notes', () => {
   const counts = ref({ all: 0, starred: 0, archived: 0 });
   const selectedId = ref(null);
   const view = ref('all');
+  /** Active tag name, or null. Narrows the current view rather than replacing it. */
+  const tagFilter = ref(null);
   const loading = ref(false);
   const error = ref('');
 
@@ -21,7 +23,10 @@ export const useNotesStore = defineStore('notes', () => {
     loading.value = true;
     error.value = '';
     try {
-      const { data } = await notesApi.list({ view: view.value });
+      const { data } = await notesApi.list({
+        view: view.value,
+        ...(tagFilter.value ? { tag: tagFilter.value } : {}),
+      });
       notes.value = data;
 
       // Keep a valid selection: the previous note if it survived, else the first.
@@ -49,8 +54,17 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function setView(next) {
-    if (view.value === next) return;
+    if (view.value === next && tagFilter.value === null) return;
     view.value = next;
+    // Switching view starts a fresh browse; a stale tag narrowing would confuse.
+    tagFilter.value = null;
+    selectedId.value = null;
+    await fetchNotes();
+  }
+
+  /** Clicking the active tag again clears the filter. */
+  async function setTagFilter(name) {
+    tagFilter.value = tagFilter.value === name ? null : name;
     selectedId.value = null;
     await fetchNotes();
   }
@@ -117,6 +131,7 @@ export const useNotesStore = defineStore('notes', () => {
     counts.value = { all: 0, starred: 0, archived: 0 };
     selectedId.value = null;
     view.value = 'all';
+    tagFilter.value = null;
     error.value = '';
   }
 
@@ -125,12 +140,14 @@ export const useNotesStore = defineStore('notes', () => {
     counts,
     selectedId,
     view,
+    tagFilter,
     loading,
     error,
     selected,
     fetchNotes,
     refreshCounts,
     setView,
+    setTagFilter,
     select,
     createNote,
     updateNote,

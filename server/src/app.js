@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { notesRouter } from './routes/notes.js';
+import { tagsRouter } from './routes/tags.js';
 import { attachUser } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
@@ -48,8 +49,9 @@ export function createApp({ rateLimit: enableRateLimit = config.env !== 'test' }
   app.use('/api', healthRouter);
   app.use('/api', authRouter);
   app.use('/api', notesRouter);
+  app.use('/api', tagsRouter);
 
-  // Route slices land here: tags, categories.
+  // Route slices land here: categories.
 
   app.use(notFound);
   app.use(errorHandler);

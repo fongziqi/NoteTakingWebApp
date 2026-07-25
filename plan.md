@@ -199,7 +199,7 @@ users + sessions migrations → register/login/logout/me → auth middleware →
 **Phase 2 — Notes CRUD slice** — ✅ **done** (112 tests green; verified end-to-end in the browser)
 notes migration → list/create/read/patch/delete with ownership → tests → notes store, list panel, editor with autosave (debounced PATCH).
 
-**Phase 3 — Tags slice**
+**Phase 3 — Tags slice** — ✅ **done** (164 tests green; verified end-to-end in the browser)
 tags + note_tags → tag endpoints, tag attach/detach on notes, counts → tests → tag sidebar, autocomplete picker, `#tag` search dropdown.
 
 **Phase 4 — Categories slice**
@@ -226,6 +226,7 @@ Migration committed · endpoints match the contract · validation + ownership en
 
 - **Per-note gradients under forest** — keep the rainbow 5 (current default, now live), or re-tune to greens (`design/config.md`).
 - **Note search box** — deliberately omitted in Phase 2 rather than shipping a client-only filter, which would duplicate business rules the server owns. Arrives in Phase 5 wired to `q=`.
+- **`#tag` search dropdown** — listed under Phase 3 but depends on the search box, so it moves to Phase 5 with it. The tag sidebar and the editor's autocomplete picker shipped in Phase 3.
 - **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
 - Deployment target (single VPS vs. Fly/Render) — affects nothing above.
 - Attachments/images (would add a `files` table + upload route).

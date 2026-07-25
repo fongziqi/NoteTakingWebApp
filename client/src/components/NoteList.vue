@@ -1,5 +1,5 @@
 <script setup>
-import { BookOpen, Star, Clock, LoaderCircle } from '@lucide/vue';
+import { BookOpen, Star, Clock, LoaderCircle, X } from '@lucide/vue';
 import { useNotesStore } from '@/stores/notes.js';
 import { formatRelative } from '@/lib/formatDate.js';
 
@@ -23,6 +23,16 @@ const emptyMessage = {
       <span class="text-muted-foreground text-xs">
         {{ notes.notes.length }} {{ notes.notes.length === 1 ? 'note' : 'notes' }}
       </span>
+      <button
+        v-if="notes.tagFilter"
+        type="button"
+        class="text-primary bg-primary/10 ml-auto flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium"
+        :title="`Clear #${notes.tagFilter} filter`"
+        @click="notes.setTagFilter(notes.tagFilter)"
+      >
+        #{{ notes.tagFilter }}
+        <X :size="10" />
+      </button>
     </header>
 
     <div v-if="notes.loading" class="text-muted-foreground flex justify-center py-10">
@@ -70,6 +80,20 @@ const emptyMessage = {
             <Clock :size="10" class="text-muted-foreground/50" />
             <span class="text-muted-foreground/70 text-xs">
               {{ formatRelative(note.updatedAt) }}
+            </span>
+            <span class="ml-auto flex min-w-0 gap-1">
+              <span
+                v-for="name in (note.tags ?? []).slice(0, 2)"
+                :key="name"
+                class="max-w-20 truncate rounded-lg px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                :style="{
+                  background: `${note.colorFrom}1f`,
+                  color: note.colorFrom,
+                  border: `1px solid ${note.colorFrom}33`,
+                }"
+              >
+                #{{ name }}
+              </span>
             </span>
           </div>
         </button>

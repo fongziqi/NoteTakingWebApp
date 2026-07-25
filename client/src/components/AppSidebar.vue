@@ -85,7 +85,7 @@ async function onDeleteTag(tag) {
           class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-md transition-colors"
           :class="
             notes.view === item.id
-              ? 'text-foreground bg-primary/10 font-bold'
+              ? 'text-foreground bg-primary/10 font-bold shadow-[inset_2px_2px_5px_var(--glow-soft),inset_-1px_-1px_4px_rgba(255,255,255,0.8)]'
               : 'text-muted-foreground hover:text-foreground font-medium'
           "
           @click="notes.setView(item.id)"

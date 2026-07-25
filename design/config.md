@@ -18,7 +18,7 @@ pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 | **motion** | `playful` | exact curve/timing below |
 | **editorContainer** | `true` | file's own default is `false`; we override on |
 | **fontScale** | `1.0` (was `0.8`) | `0.8` **is** the file's own default (its baseline, not a shrink from 1.0). Bumped on 2026-07-26 for readability — tried `1.2` first, too big, settled on `1.0`. Still within the schema's own supported range (`min:0.8, max:1.4`), so this is a supported tweak value, not a fidelity deviation. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
-| **sidebarWidth** | `190` px | file's own default |
+| **sidebarWidth** | `209` px (was `190`) | file's own default is `190`; bumped 10% wider on 2026-07-26 |
 | **listWidth** | `260` px | file's own default |
 | **editorMaxWidth** | `640` px | file's own default |
 

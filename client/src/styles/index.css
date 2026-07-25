@@ -27,8 +27,8 @@
   --color-ring: #059669;
   --color-destructive: #e03d3d;
 
-  /* Layout — fixed pixel widths, the file's own defaults */
-  --spacing-sidebar: 190px;
+  /* Layout — fixed pixel widths. Sidebar bumped 10% (190px -> 209px, 2026-07-26); list/editor are still the file's own defaults. */
+  --spacing-sidebar: 209px;
   --spacing-list: 260px;
   --spacing-editor: 640px;
 

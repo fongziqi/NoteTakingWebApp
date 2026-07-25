@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+design/
+
+# Documents are authored by hand; Prettier's table reflow adds noise.
+*.md

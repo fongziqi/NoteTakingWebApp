@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+
+# Environment
+.env
+.env.local
+
+# SQLite databases (and WAL sidecars)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+data/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

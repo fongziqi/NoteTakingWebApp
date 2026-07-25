@@ -190,10 +190,10 @@ Rules:
 
 Work in **vertical slices**, not by layer — each slice ships DB → API → tests → UI so the app is always runnable. Wear one hat at a time inside a slice, in this order: **DB → API → tests → UI → polish**.
 
-**Phase 0 — Foundation (½ day)**
+**Phase 0 — Foundation (½ day)** — ✅ **done**
 Workspaces, ESLint/Prettier, Vite app shell, Express app skeleton, SQLite connection + migration runner, health endpoint, CI script `npm test`.
 
-**Phase 1 — Auth slice**
+**Phase 1 — Auth slice** — ✅ **done** (47 tests green; verified end-to-end in the browser)
 users + sessions migrations → register/login/logout/me → auth middleware → Supertest coverage → login view + `auth` store + router guard.
 
 **Phase 2 — Notes CRUD slice**

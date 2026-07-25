@@ -1,16 +1,21 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { Sparkles, CircleCheckBig, CircleX, LoaderCircle } from '@lucide/vue';
+import { useRouter } from 'vue-router';
+import { Sparkles, CircleCheckBig, CircleX, LoaderCircle, LogOut } from '@lucide/vue';
 import { http } from '@/api/http.js';
+import { useAuthStore } from '@/stores/auth.js';
 
 /**
- * Phase 0 shell. Proves the whole stack is wired: Vue renders, Tailwind applies
- * the forest tokens, and the client reaches the Express API and its SQLite
- * connection through the dev proxy.
+ * Authenticated landing. Phase 2 replaces this with the notes workspace;
+ * for now it proves the session round-trips and the stack is healthy.
  */
+const auth = useAuthStore();
+const router = useRouter();
+
 const state = ref('loading');
 const health = ref(null);
 const errorMessage = ref('');
+const signingOut = ref(false);
 
 async function checkHealth() {
   state.value = 'loading';
@@ -20,6 +25,16 @@ async function checkHealth() {
   } catch (error) {
     errorMessage.value = error.message;
     state.value = 'error';
+  }
+}
+
+async function onSignOut() {
+  signingOut.value = true;
+  try {
+    await auth.logout();
+    await router.replace({ name: 'login' });
+  } finally {
+    signingOut.value = false;
   }
 }
 
@@ -38,10 +53,21 @@ onMounted(checkHealth);
         <div class="brand-fill flex h-10 w-10 items-center justify-center rounded-xl">
           <Sparkles :size="18" class="text-white" />
         </div>
-        <div>
+        <div class="flex-1">
           <h1 class="text-xl font-semibold tracking-tight">Noted?</h1>
-          <p class="text-muted-foreground text-sm">Phase 0 — foundation</p>
+          <p class="text-muted-foreground text-sm">
+            Signed in as {{ auth.user?.displayName }}
+          </p>
         </div>
+        <button
+          type="button"
+          :disabled="signingOut"
+          class="neu text-muted-foreground hover:text-foreground flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors disabled:opacity-60"
+          @click="onSignOut"
+        >
+          <LogOut :size="14" />
+          Sign out
+        </button>
       </header>
 
       <div class="neu mt-8 rounded-[var(--radius-glass)] p-5">
@@ -65,7 +91,6 @@ onMounted(checkHealth);
           <div class="text-sm">
             <p class="font-medium">API unreachable</p>
             <p class="text-muted-foreground mt-1">{{ errorMessage }}</p>
-            <p class="text-muted-foreground mt-1">Is the server running on port 3000?</p>
           </div>
         </div>
       </div>

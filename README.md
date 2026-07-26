@@ -100,12 +100,36 @@ Set `CLIENT_ORIGIN` to wherever the app is actually served from if it's not
 `localhost` (used for the CORS allow-list; harmless to leave as-is when the
 client and API share an origin, which they do in this single-process setup).
 
+### Docker
+
+```bash
+docker build -t noted .
+docker run -d --name noted -p 3000:3000 \
+  -e SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" \
+  -v noted-data:/app/server/data \
+  noted
+```
+
+Multi-stage build: installs and builds the client, installs the server's
+production dependencies only, then copies just the built client and the
+server into a lean runtime image running as a non-root user. Migrations run
+automatically on container start, same as `npm start`. `SESSION_SECRET` has
+no safe default in production — always set it explicitly. The named volume
+(`-v noted-data:/app/server/data`) is what makes notes survive a container
+restart or recreation; without it, removing the container deletes the
+SQLite file with it.
+
+Set `CLIENT_ORIGIN` (and `PORT` if you're not mapping to 3000) with more
+`-e` flags the same way. See `.env.example` for the full list of variables
+the server reads.
+
 ## Project structure
 
 ```
-client/   Vue 3 SPA (Pinia stores, components, views)
-server/   Express API (routes → services → SQLite, migrations in
-          server/src/db/migrations/, numbered and applied in order)
-plan.md   Build plan, phase-by-phase status, and open decisions
-design/   Design-fidelity notes against the canonical Claude Design source
+client/     Vue 3 SPA (Pinia stores, components, views)
+server/     Express API (routes → services → SQLite, migrations in
+            server/src/db/migrations/, numbered and applied in order)
+Dockerfile  Multi-stage build for the single-process deploy described above
+plan.md     Build plan, phase-by-phase status, and open decisions
+design/     Design-fidelity notes against the canonical Claude Design source
 ```

@@ -196,13 +196,7 @@ notes migration → list/create/read/patch/delete with ownership → tests → n
 **Phase 3 — Tags slice** — ✅ **done** (164 tests green; verified end-to-end in the browser)
 tags + note_tags → tag endpoints, tag attach/detach on notes, counts → tests → tag sidebar, autocomplete picker, `#tag` search dropdown.
 
-**Phase 4 — Categories slice** — ❌ **dropped from scope** (decision, 2026-07-26)
-Tags cover the organising need on their own, so categories were cut rather than
-built. Nothing depends on them: the `categories` table, `notes.category_id`, the
-`/categories` endpoints and the `category=` filter are all removed from the
-schema and contract below.
-
-**Phase 5 — Views & search** — ✅ **done** (193 tests green; verified end-to-end in the browser)
+**Phase 4 — Views & search** — ✅ **done** (193 tests green; verified end-to-end in the browser)
 `view=` and paging shipped in Phase 2. This slice added `q=` search server-side, the search box, the `#tag` dropdown deferred from Phase 3, and search-aware empty states.
 
 **Design reconciliation** — ✅ **done** (234 tests green; verified end-to-end in the browser, 2026-07-26)
@@ -226,7 +220,7 @@ vocabulary from earlier in this project exactly. Reconciled against it:
 - Full detail, exact tokens, and what was deliberately kept different from
   the source: `design/config.md`.
 
-**Phase 6 — Hardening** — ✅ **done** (253 tests green; verified end-to-end in the browser, 2026-07-26)
+**Phase 5 — Hardening** — ✅ **done** (253 tests green; verified end-to-end in the browser, 2026-07-26)
 Rate limiting and helmet/cors lockdown shipped back in Phase 0/2. This slice:
 - **Error-shape audit**: `express.json()`'s raw parse/payload-too-large
   errors weren't `ApiError`s, so a malformed request body was leaking as a
@@ -245,6 +239,20 @@ Rate limiting and helmet/cors lockdown shipped back in Phase 0/2. This slice:
 - **README**: setup, running dev, testing, deploying — every command in it
   verified to actually run as written.
 
+**Dockerfile** — ✅ **done** (2026-07-26)
+Multi-stage build on `node:22-bookworm-slim` (not alpine — `sqlite3` gets a
+prebuilt glibc binary instead of needing a compiler toolchain): builds the
+client, installs the server's production dependencies only, copies both
+into a lean non-root runtime image. `docker build` alone didn't prove it
+worked — actually running the built image surfaced a real bug: a `dotenv`
+version conflict meant npm nested the server's copy under
+`server/node_modules` instead of hoisting it to root, so the container
+crashed on boot with `ERR_MODULE_NOT_FOUND` until both `node_modules`
+directories were copied. Verified end-to-end after the fix: migrations run
+automatically on start, health/register/create-note/list-notes all work
+over HTTP, runs as a non-root user, and notes survive a full container
+removal + recreation against a named volume (not just a restart).
+
 **Definition of done for any slice**
 Migration committed · endpoints match the contract · validation + ownership enforced · tests green · UI reachable from the app · no lint errors · README/plan updated if the contract changed.
 
@@ -256,10 +264,12 @@ Migration committed · endpoints match the contract · validation + ownership en
 
 ---
 
-## 7. Open items to decide later
+## 6. Open items to decide later
 
 - **Per-note gradients** — resolved: confirmed identical to the canonical source's own `GRADIENTS` array, no re-tuning needed (`design/config.md`).
 - **`npm audit` noise** — 24 advisories, all install-time (`sqlite3` → `node-gyp` → `tar`) or dev-only (`vite`/`esbuild`, `eslint`). None on the server's production runtime path. Revisit if `sqlite3` ships a modern build chain.
-- Deployment target (single VPS vs. Fly/Render) — affects nothing above.
+- Deployment target (single VPS vs. Fly/Render) — the app is now
+  containerized (see Dockerfile, above) and runs on any of them unchanged;
+  which one is still an open choice.
 - Attachments/images (would add a `files` table + upload route).
 - Full-text search (SQLite FTS5) if `LIKE` gets slow past a few thousand notes.

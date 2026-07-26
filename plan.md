@@ -226,8 +226,24 @@ vocabulary from earlier in this project exactly. Reconciled against it:
 - Full detail, exact tokens, and what was deliberately kept different from
   the source: `design/config.md`.
 
-**Phase 6 — Hardening**
-Rate limiting, helmet/cors lockdown, error-shape audit, index tuning, seed script, README, deploy (single Node process serving the built client).
+**Phase 6 — Hardening** — ✅ **done** (253 tests green; verified end-to-end in the browser, 2026-07-26)
+Rate limiting and helmet/cors lockdown shipped back in Phase 0/2. This slice:
+- **Error-shape audit**: `express.json()`'s raw parse/payload-too-large
+  errors weren't `ApiError`s, so a malformed request body was leaking as a
+  500 instead of a 400 — found live via curl, fixed in `errorHandler`.
+- **Index tuning**: the starred-pinned-to-top sort (added this session) had
+  no covering index, forcing a temp-b-tree sort on every listing query
+  (confirmed via `EXPLAIN QUERY PLAN`). Consolidated three overlapping notes
+  indexes into one composite covering index (migration 004).
+- **Seed script**: `npm run --workspace server seed` — the same five notes
+  as the canonical design source's own `seedNotes()`, covering every view
+  out of the box. Idempotent.
+- **Single-process deploy**: `createApp()` serves `client/dist` (static +
+  SPA fallback) whenever a build is present, so `npm run build && npm start`
+  serves the API and the app from one Node process on one port. `/api/*`
+  routes are unaffected either way.
+- **README**: setup, running dev, testing, deploying — every command in it
+  verified to actually run as written.
 
 **Definition of done for any slice**
 Migration committed · endpoints match the contract · validation + ownership enforced · tests green · UI reachable from the app · no lint errors · README/plan updated if the contract changed.

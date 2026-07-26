@@ -136,33 +136,42 @@ design/     Design-fidelity notes against the canonical Claude Design source
 
 ## Development process
 
-This app was built with Claude Code end to end. A few representative examples
-of how that actually went — not just "asked AI, pasted output," but a real
-prompt → output → verify → fix loop each time:
+This app was built with Claude Code (AI pair-programming), one prompt at a
+time. Three representative examples:
 
-**1. Chasing pixel-fidelity against the design source**
+**1. Defining notes rules**
+* Prompt: *"Starred notes is always pinned on top, and archived notes with
+  star then unarchive will lose starred status"*
+* AI's output: added `ORDER BY starred DESC` to the notes query, and made
+  archiving a note force `starred = false` server-side.
+* Verified: ran the full test suite (added new tests for both rules),
+  then confirmed live — starred a note, watched it jump to the top;
+  archived a starred note, unarchived it, confirmed the star stayed off.
+* Why: a UI-only fix (just hiding the star while archived) would've let the
+  flag silently come back on unarchive — the rule needed to live in the
+  data, not just the display.
 
-> Prompt: *"now second panel (before collapse), compare it with claude
-> design, still very different"*
+**2. Minor design adjustments**
+* Prompt: *"Increase the width of second panel by 10%"*
+* AI's output: bumped the note-list panel's width token from `260px` to
+  `286px` in `client/src/styles/index.css`.
+* Verified: checked the rendered width in the browser via
+  `getComputedStyle` (came back exactly `286px`), plus tests/lint/build.
+* Why: a direct, literal design tweak — same 10%-wider treatment already
+  used on the sidebar earlier, kept consistent.
 
-Rather than eyeballing a screenshot and guessing, the AI re-read the
-canonical design file's actual style-computation logic (`cardStyle`,
-`hoverStyle`, `noteExcerptStyle` in `Notes App.dc.html`) and diffed it
-against `NoteList.vue`. It found several concrete mismatches: note cards
-were missing their translucent border and tinted shadow entirely, the
-selected card used a flat fill instead of the source's 135° gradient, hover
-had no lift, and the excerpt text clamped to two lines instead of one.
-
-*Verification*: full Vitest suite, lint, build, then confirmed live in the
-browser via `getComputedStyle` — checking the actual rendered
-`box-shadow`/`background` values against the source's formula, not just a
-visual glance (an earlier screenshot tool in this session had proven
-unreliable, so numeric verification became the standard).
-
-*Why these changes*: the goal was pixel fidelity to a specific design
-source, not a stylistic judgment call — so "looks close enough" wasn't an
-acceptable bar; the fix had to match the source's own computed values
-exactly.
+**3. Docker**
+* Prompt: *"Build the Dockerfile"*
+* AI's output: a multi-stage `Dockerfile` — build the client, install the
+  server's production dependencies only, copy both into a lean image.
+* Verified: didn't stop at `docker build` succeeding — actually ran the
+  container. It crashed on boot (`ERR_MODULE_NOT_FOUND` for `dotenv`), so
+  the AI diagnosed a workspace dependency-hoisting issue and fixed it, then
+  re-verified with real HTTP requests (register, create note, list notes)
+  and confirmed data survived a full container removal + recreation.
+* Why: a Dockerfile that only *builds* isn't done — it has to actually run
+  the app correctly, which surfaced a real bug a build-only check would
+  have missed.
 
 **2. Distinguishing "fix a bug" from "go beyond spec"**
 

@@ -230,18 +230,16 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             @input="onInput"
           />
 
-          <div class="neu rounded-[18px] p-[18px]">
-            <textarea
-              ref="bodyEl"
-              v-model="body"
-              placeholder="Start writing your thoughts…"
-              aria-label="Note body"
-              class="placeholder:text-muted-foreground/35 text-md min-h-56 w-full resize-none bg-transparent leading-[1.7] outline-none"
-              @input="onInput(); autosize()"
-            />
-          </div>
+          <textarea
+            ref="bodyEl"
+            v-model="body"
+            placeholder="Start writing your thoughts…"
+            aria-label="Note body"
+            class="placeholder:text-muted-foreground/35 text-md mb-[22px] min-h-56 w-full resize-none bg-transparent leading-[1.7] outline-none"
+            @input="onInput(); autosize()"
+          />
 
-          <div class="mt-6">
+          <div>
             <TagPicker
               :model-value="note.tags"
               :suggestions="tags.names"

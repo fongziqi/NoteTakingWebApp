@@ -133,6 +133,19 @@
       0 1px 0 rgba(255, 255, 255, 0.8) inset;
   }
 
+  /*
+   * The list panel sits directly beside the sidebar with only a 1px border
+   * between them — barely visible, so the two read as one solid block.
+   * Adds a directional cast to the left (on top of .glass's normal ambient
+   * shadow) so the list panel visibly separates from/lifts off the sidebar.
+   */
+  .glass-list-edge {
+    box-shadow:
+      -8px 0 24px rgba(5, 150, 105, 0.16),
+      0 10px 40px var(--glow-soft),
+      0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  }
+
   /* SURFACES.glass.textareaBg — inputs and the editor surface. Same note: no backdrop-filter in the source. */
   .neu {
     background: rgba(255, 255, 255, 0.6);

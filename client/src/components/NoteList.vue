@@ -109,7 +109,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
 
 <template>
   <section
-    class="glass relative flex w-[var(--spacing-list)] shrink-0 flex-col rounded-none border-y-0 border-l-0"
+    class="glass glass-list-edge relative flex w-[var(--spacing-list)] shrink-0 flex-col rounded-none border-y-0 border-l-0"
   >
     <!-- Collapsed mode: expand button + view-segment control, its own row. -->
     <div v-if="!sidebarOpen" class="flex items-center gap-2 px-4 pt-5 pb-2">

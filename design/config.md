@@ -19,7 +19,7 @@ pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 | **editorContainer** | `false` (was `true`) | file's own default. We'd overridden it on; reverted 2026-07-26 at the user's request ("remove the white box for content") — the note body now sits directly on the page background with just `margin-bottom:22px`, no `.neu` box/padding/shadow |
 | **fontScale** | `0.9` (was `0.8`) | `0.8` **is** the file's own default (its baseline, not a shrink from 1.0). Adjusted on 2026-07-26 for readability — tried `1.2` (too big), then `1.0`, settled on `0.9`. Still within the schema's own supported range (`min:0.8, max:1.4`), so this is a supported tweak value, not a fidelity deviation. Confirmed: affects **text sizes only** — icons, padding, gap, and radius are literal px, untouched by this factor |
 | **sidebarWidth** | `209` px (was `190`) | file's own default is `190`; bumped 10% wider on 2026-07-26 |
-| **listWidth** | `260` px | file's own default |
+| **listWidth** | `286` px (was `260`) | file's own default is `260`; bumped 10% wider on 2026-07-26 |
 | **editorMaxWidth** | `640` px | file's own default |
 
 ## Forest theme (exact, from `THEMES.forest`)

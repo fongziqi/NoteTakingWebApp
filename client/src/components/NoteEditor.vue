@@ -255,10 +255,12 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
         </div>
       </div>
 
-      <!-- Delete confirmation -->
+      <!-- Delete confirmation: fixed (not absolute) so it covers the whole
+           page, not just this editor pane — the sidebar and note list sit
+           behind it too. -->
       <div
         v-if="confirmingDelete"
-        class="absolute inset-0 z-30 grid place-items-center bg-[rgba(28,26,46,0.35)]"
+        class="fixed inset-0 z-30 grid place-items-center bg-[rgba(28,26,46,0.35)]"
         @click="cancelDelete"
       >
         <div

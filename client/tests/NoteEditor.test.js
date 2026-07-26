@@ -166,7 +166,7 @@ describe('NoteEditor', () => {
     const wrapper = mount(NoteEditor);
     await wrapper.get('button[title="Delete"]').trigger('click');
 
-    await wrapper.get('.absolute.inset-0').trigger('click');
+    await wrapper.get('.fixed.inset-0').trigger('click');
 
     expect(notesApi.remove).not.toHaveBeenCalled();
     expect(wrapper.text()).not.toContain('Delete note?');

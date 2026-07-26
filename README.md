@@ -133,3 +133,77 @@ Dockerfile  Multi-stage build for the single-process deploy described above
 plan.md     Build plan, phase-by-phase status, and open decisions
 design/     Design-fidelity notes against the canonical Claude Design source
 ```
+
+## Development process
+
+This app was built with Claude Code end to end. A few representative examples
+of how that actually went — not just "asked AI, pasted output," but a real
+prompt → output → verify → fix loop each time:
+
+**1. Chasing pixel-fidelity against the design source**
+
+> Prompt: *"now second panel (before collapse), compare it with claude
+> design, still very different"*
+
+Rather than eyeballing a screenshot and guessing, the AI re-read the
+canonical design file's actual style-computation logic (`cardStyle`,
+`hoverStyle`, `noteExcerptStyle` in `Notes App.dc.html`) and diffed it
+against `NoteList.vue`. It found several concrete mismatches: note cards
+were missing their translucent border and tinted shadow entirely, the
+selected card used a flat fill instead of the source's 135° gradient, hover
+had no lift, and the excerpt text clamped to two lines instead of one.
+
+*Verification*: full Vitest suite, lint, build, then confirmed live in the
+browser via `getComputedStyle` — checking the actual rendered
+`box-shadow`/`background` values against the source's formula, not just a
+visual glance (an earlier screenshot tool in this session had proven
+unreliable, so numeric verification became the standard).
+
+*Why these changes*: the goal was pixel fidelity to a specific design
+source, not a stylistic judgment call — so "looks close enough" wasn't an
+acceptable bar; the fix had to match the source's own computed values
+exactly.
+
+**2. Distinguishing "fix a bug" from "go beyond spec"**
+
+> Prompt: *"Make overall background and shadow stronger"*
+
+Instead of just cranking up some opacity values, the AI investigated first
+and found that the design source's three blurred background "blobs" — a
+real visual layer defined in the source — had never actually been
+implemented in the app at all. It restored those first (a genuine missing
+feature, not a taste call), then *separately* boosted blob opacity ~25% and
+the shadow tokens beyond the source's exact numbers, since the request was
+explicitly for *more* than the source shows.
+
+*Verification*: before/after screenshots, `getComputedStyle` checks on the
+CSS custom properties, full test/lint/build.
+
+*Why these changes*: it mattered to keep "restore what the design actually
+specifies" separate from "deliberately exceed it" — the first is a fidelity
+fix, the second is a taste decision that needed to be written down
+(`design/config.md`) so a future pass wouldn't mistake it for a bug and
+"correct" it back to the source's original, weaker values.
+
+**3. Not trusting a Dockerfile just because it builds**
+
+> Prompt: *"Build the Dockerfile"*
+
+The AI wrote a standard multi-stage Dockerfile and it built without errors.
+It then actually ran the container instead of stopping there — which
+crashed on startup with `ERR_MODULE_NOT_FOUND` for `dotenv`. The image
+"succeeding" at `docker build` had said nothing about whether it could
+actually boot.
+
+*Verification/fix*: traced it to a `dotenv` version conflict that made npm
+nest the server's real dependency under `server/node_modules` instead of
+hoisting it to the root — the Dockerfile only copied root `node_modules`
+into the runtime stage. Fixed by copying both. Then re-verified for real:
+health check, register, create a note, list notes, confirmed it runs as a
+non-root user, and confirmed notes survive a *full container removal and
+recreation* against a named volume (not just a restart, which would have
+passed even with data sitting on an ephemeral layer).
+
+*Why these changes*: "the build succeeded" and "the app works" are
+different claims — treating the first as proof of the second is exactly the
+kind of AI-generated-code mistake worth catching before calling it done.

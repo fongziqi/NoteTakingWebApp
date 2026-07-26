@@ -67,8 +67,15 @@ COPY --from=build /app/client/dist ./client/dist
 # all, which isn't how this image is meant to be run in production.
 RUN mkdir -p /app/server/data && chown -R noted:noted /app/server/data
 
-EXPOSE 3000
-USER noted
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# index.js runs pending migrations itself before it starts listening.
-CMD ["node", "server/src/index.js"]
+EXPOSE 3000
+
+# No static USER directive: the container starts as root so the entrypoint
+# can fix ownership of whatever got mounted at /app/server/data at runtime
+# (see docker-entrypoint.sh), then it drops to the unprivileged `noted`
+# user itself before actually running the app. A real Railway Volume bind
+# mount hit exactly this — SQLITE_CANTOPEN, errno 14 — because the mount's
+# root-owned directory shadowed the build-time chown above.
+ENTRYPOINT ["docker-entrypoint.sh"]

@@ -8,6 +8,8 @@ import { formatFull, countWords } from '@/lib/formatDate.js';
 import { NOTE_GRADIENTS } from '@/lib/noteGradients.js';
 import TagPicker from '@/components/TagPicker.vue';
 
+const emit = defineEmits(['create']);
+
 const notes = useNotesStore();
 const tags = useTagsStore();
 
@@ -114,16 +116,23 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
   <!-- min-w-0: without it a flex item's automatic minimum size lets the toolbar
        push this pane wider than its share, overflowing the viewport. -->
   <main class="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-    <div v-if="!note" class="flex flex-1 flex-col items-center justify-center gap-5">
-      <div class="neu flex h-20 w-20 items-center justify-center rounded-3xl">
-        <FileText :size="28" class="text-muted-foreground/60" :stroke-width="1.5" />
+    <div v-if="!note" class="flex flex-1 flex-col items-center justify-center gap-[18px]">
+      <div
+        class="flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-white/70 shadow-[6px_6px_18px_rgba(5,150,105,0.15),-4px_-4px_12px_rgba(255,255,255,0.9)]"
+      >
+        <FileText :size="26" class="text-foreground/50" :stroke-width="1.5" />
       </div>
-      <p class="text-muted-foreground text-base">Select a note, or create one to start writing.</p>
+      <div class="text-center">
+        <p class="text-muted-foreground mb-4 text-base">Select a note or start fresh</p>
+        <button type="button" class="playful brand-fill rounded-2xl px-[22px] py-[11px] text-base font-bold text-white" @click="emit('create')">
+          Create a note
+        </button>
+      </div>
     </div>
 
     <template v-else>
       <header
-        class="glass flex shrink-0 items-center justify-between gap-4 rounded-none border-x-0 border-t-0 px-8 py-4"
+        class="flex shrink-0 items-center justify-between gap-4 border-b border-white/70 bg-white/45 px-8 py-[18px]"
       >
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <div ref="colorPickerRef" class="relative">
@@ -131,7 +140,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
               type="button"
               title="Change note color"
               aria-label="Change note color"
-              class="playful h-[15px] w-[15px] rounded-full"
+              class="h-[15px] w-[15px] rounded-full transition-transform duration-[120ms] ease-out hover:scale-[1.15]"
               :style="{ background: `linear-gradient(135deg, ${note.colorFrom}, ${note.colorTo})` }"
               @click="toggleColorPicker"
             />
@@ -145,7 +154,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
                 type="button"
                 :aria-label="`Set note color ${gradient.from}`"
                 title="Choose this color"
-                class="playful h-[22px] w-[22px] rounded-full"
+                class="h-[22px] w-[22px] rounded-full transition-transform duration-[120ms] ease-out hover:scale-[1.15]"
                 :class="
                   note.colorFrom === gradient.from && note.colorTo === gradient.to
                     ? 'ring-foreground ring-2'
@@ -157,7 +166,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             </div>
           </div>
           <span class="text-muted-foreground text-sm">{{ formatFull(note.updatedAt) }}</span>
-          <span class="text-muted-foreground/50 text-sm">·</span>
+          <span class="text-foreground/30 text-sm">·</span>
           <span class="text-muted-foreground text-sm">{{ wordCount }} words</span>
           <span
             v-if="saveState === 'saving' || saveState === 'pending'"
@@ -180,7 +189,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
           <button
             type="button"
             :title="note.starred ? 'Unstar' : 'Star'"
-            class="playful neu rounded-xl p-2.5 transition-colors"
+            class="playful neu-raised rounded-xl p-[9px] transition-colors"
             :class="note.starred ? 'text-amber-500' : 'text-muted-foreground hover:text-foreground'"
             @click="toggle('starred')"
           >
@@ -189,7 +198,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
           <button
             type="button"
             :title="note.archived ? 'Unarchive' : 'Archive'"
-            class="playful neu text-muted-foreground hover:text-foreground rounded-xl p-2.5 transition-colors"
+            class="playful neu-raised text-muted-foreground hover:text-foreground rounded-xl p-[9px] transition-colors"
             @click="toggle('archived')"
           >
             <component :is="note.archived ? ArchiveRestore : Archive" :size="14" />
@@ -197,7 +206,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
           <button
             type="button"
             title="Delete"
-            class="playful neu text-muted-foreground hover:text-destructive rounded-xl p-2.5 transition-colors"
+            class="playful neu-raised text-muted-foreground hover:bg-[rgba(224,61,61,0.12)] hover:text-destructive rounded-xl p-[9px] transition-colors"
             @click="askDelete"
           >
             <Trash2 :size="14" />
@@ -217,7 +226,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             type="text"
             placeholder="Untitled"
             aria-label="Note title"
-            class="text-title placeholder:text-muted-foreground/30 mb-6 w-full bg-transparent font-extrabold tracking-tight outline-none"
+            class="text-title placeholder:text-muted-foreground/30 mb-6 w-full bg-transparent font-extrabold tracking-[-0.01em] outline-none"
             @input="onInput"
           />
 
@@ -242,7 +251,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             />
           </div>
 
-          <p class="text-muted-foreground/60 mt-8 text-sm">
+          <p class="text-foreground/35 mt-8 text-sm">
             Created {{ formatFull(note.createdAt) }} · {{ body.length }} characters
           </p>
         </div>
@@ -254,9 +263,9 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
         class="absolute inset-0 z-30 grid place-items-center bg-[rgba(28,26,46,0.35)]"
         @click="cancelDelete"
       >
-        <div class="dialog-surface w-[340px] rounded-2xl p-6" @click.stop>
-          <div class="text-xl font-bold">Delete note?</div>
-          <div class="text-muted-foreground mt-2 text-base">
+        <div class="dialog-surface w-[340px] rounded-[20px] p-6" @click.stop>
+          <div class="mb-2 text-xl font-bold">Delete note?</div>
+          <div class="text-muted-foreground text-base">
             This will permanently delete "{{ note.title || 'Untitled' }}". This can't be undone.
           </div>
           <div class="mt-5 flex justify-end gap-2">
@@ -269,7 +278,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             </button>
             <button
               type="button"
-              class="bg-destructive rounded-xl px-4 py-2 text-md font-bold text-white hover:bg-[#c22f2f]"
+              class="bg-destructive rounded-xl px-4 py-2 text-base font-bold text-white hover:bg-[#c22f2f]"
               @click="confirmDelete"
             >
               Delete

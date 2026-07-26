@@ -50,6 +50,6 @@ onMounted(async () => {
       @expand-sidebar="sidebarOpen = true"
       @create="onCreate"
     />
-    <NoteEditor />
+    <NoteEditor @create="onCreate" />
   </div>
 </template>

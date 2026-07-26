@@ -50,6 +50,15 @@ describe('NoteEditor', () => {
     expect(wrapper.text()).toContain('Select a note');
   });
 
+  it('emits create from the empty-state button', async () => {
+    store.select(null);
+    const wrapper = mount(NoteEditor);
+
+    await wrapper.get('button').trigger('click');
+
+    expect(wrapper.emitted('create')).toHaveLength(1);
+  });
+
   it('loads the selected note into the fields', () => {
     const wrapper = mount(NoteEditor);
 

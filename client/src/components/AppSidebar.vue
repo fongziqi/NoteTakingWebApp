@@ -36,13 +36,25 @@ async function onDeleteTag(tag) {
 <template>
   <div
     class="glass shrink-0 overflow-hidden rounded-none border-y-0 border-l-0 transition-[width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
-    :style="{ width: open ? 'var(--spacing-sidebar)' : '0px', opacity: open ? 1 : 0 }"
+    :style="{
+      width: open ? 'var(--spacing-sidebar)' : '0px',
+      opacity: open ? 1 : 0,
+      '--glow': 'rgba(5, 150, 105, 0.35)',
+      '--glow-soft': 'rgba(5, 150, 105, 0.08)',
+    }"
   >
     <!--
       Outer wrapper animates width 0<->190px (the file's own timing, separate
       from the "playful" motion tokens — this is a structural transition, not
       a hover/press effect). The inner content stays a fixed 190px so nothing
       reflows mid-animation; it's simply clipped by the shrinking outer box.
+
+      --glow/--glow-soft above are reverted to their original (pre-2026-07-26)
+      values just within this subtree: the app-wide "stronger shadow" bump was
+      undone for the left panel specifically, per an explicit request. .glass
+      and the active nav item's inset shadow both read these vars, so this
+      alone restores the sidebar's original shadow depth without touching the
+      list or editor panels, which keep the stronger tokens.
     -->
     <aside class="flex h-full w-[var(--spacing-sidebar)] flex-col">
       <div class="flex items-center gap-3 px-5 pt-6 pb-5">

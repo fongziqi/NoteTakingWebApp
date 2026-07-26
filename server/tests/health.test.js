@@ -31,3 +31,26 @@ describe('unmatched routes', () => {
     expect(typeof response.body.error.message).toBe('string');
   });
 });
+
+describe('malformed request bodies', () => {
+  it('returns a 400 in the shared error shape for unparsable JSON, not a 500', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": "a@b.co", bad json');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({ code: 'BAD_REQUEST' });
+    expect(typeof response.body.error.message).toBe('string');
+  });
+
+  it('returns a 413 in the shared error shape for a body over the limit', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send({ email: 'a@b.co', password: 'x'.repeat(2 * 1024 * 1024) });
+
+    expect(response.status).toBe(413);
+    expect(response.body.error).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+  });
+});

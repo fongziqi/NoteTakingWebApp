@@ -14,6 +14,16 @@ export function notFound(req, res, next) {
  */
 // `_next` is unused but required: Express identifies error middleware by arity (4).
 export function errorHandler(err, req, res, _next) {
+  // express.json() throws a raw SyntaxError/PayloadTooLargeError for a
+  // malformed or oversized body — not an ApiError, but not an unexpected
+  // server fault either. Recognized here so a bad request from the client
+  // stays a 4xx instead of masquerading as a 500.
+  if (err.type === 'entity.parse.failed') {
+    err = ApiError.badRequest('Malformed JSON body');
+  } else if (err.type === 'entity.too.large') {
+    err = new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+  }
+
   const isKnown = err instanceof ApiError;
   const status = isKnown ? err.status : 500;
 

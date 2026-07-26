@@ -44,6 +44,14 @@ export function createApp({
 } = {}) {
   const app = express();
 
+  // Railway (like most PaaS hosts) sits the app behind its own reverse proxy,
+  // which sets X-Forwarded-For to the real client IP. Express ignores that
+  // header by default, and express-rate-limit refuses to key off it until
+  // told to — rightly, since blindly trusting X-Forwarded-For without this
+  // would let a client spoof the header to dodge rate limiting. `1` trusts
+  // exactly one hop (Railway's edge), not the whole forwarded chain.
+  app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(cors({ origin: config.clientOrigin, credentials: true }));
   app.use(express.json({ limit: '1mb' }));

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -28,8 +30,18 @@ const createAuthLimiter = () =>
  * @param {object} [options]
  * @param {boolean} [options.rateLimit] force the auth limiter on or off;
  *   defaults to off under test so suites can log in repeatedly.
+ * @param {boolean} [options.serveClient] force static client-serving on or
+ *   off; defaults to on whenever a build is actually present, off under
+ *   test regardless (a stray local dist/ must never change what Supertest
+ *   sees).
+ * @param {string} [options.clientDistPath] override where the built client
+ *   is read from; defaults to config.clientDistPath.
  */
-export function createApp({ rateLimit: enableRateLimit = config.env !== 'test' } = {}) {
+export function createApp({
+  rateLimit: enableRateLimit = config.env !== 'test',
+  clientDistPath = config.clientDistPath,
+  serveClient = config.env !== 'test' && existsSync(clientDistPath),
+} = {}) {
   const app = express();
 
   app.use(helmet());
@@ -52,6 +64,17 @@ export function createApp({ rateLimit: enableRateLimit = config.env !== 'test' }
   app.use('/api', tagsRouter);
 
   // Further route slices mount here.
+
+  // Single-process deploy: static assets directly, and index.html for
+  // anything else so the client-side router can handle the path. Unmatched
+  // /api/* requests still fall through to the JSON 404 below either way,
+  // since neither express.static nor the fallback route matches an /api path.
+  if (serveClient) {
+    app.use(express.static(clientDistPath));
+    app.get(/^(?!\/api).*/, (req, res) => {
+      res.sendFile(join(clientDistPath, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

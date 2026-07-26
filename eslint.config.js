@@ -31,6 +31,14 @@ export default [
       sourceType: 'module',
       globals: { ...globals.node },
     },
+    // Vue's recommended preset above has no `files` filter of its own for
+    // several rules, so it applies to every .js file in the repo — including
+    // the server, which has no Vue at all. `one-component-per-file` in
+    // particular false-positives on any plain function called twice with an
+    // object-literal argument (e.g. two createApp({...}) calls in a test).
+    rules: {
+      'vue/one-component-per-file': 'off',
+    },
   },
 
   // Client — browser environment

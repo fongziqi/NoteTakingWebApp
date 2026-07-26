@@ -58,26 +58,26 @@ function onKeydown(event) {
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <Tag :size="13" class="text-muted-foreground/50 shrink-0" />
+    <Tag :size="12" class="text-foreground/40 shrink-0" />
 
     <span
       v-for="name in modelValue"
       :key="name"
-      class="group inline-flex items-center gap-1 rounded-xl px-3 py-1 text-sm font-bold"
+      class="group inline-flex items-center gap-1 rounded-[11px] px-[10px] py-[5px] text-sm font-bold"
       :style="{
-        background: `linear-gradient(135deg, ${accentFrom}22, ${accentTo}15)`,
+        background: `linear-gradient(135deg, ${accentFrom}18, ${accentTo}10)`,
         color: accentFrom,
-        border: `1px solid ${accentFrom}33`,
+        border: `1px solid ${accentFrom}30`,
       }"
     >
       #{{ name }}
       <button
         type="button"
         :aria-label="`Remove tag ${name}`"
-        class="ml-0.5 opacity-50 transition-opacity hover:opacity-100"
+        class="hover:text-destructive ml-0.5 opacity-60 transition-opacity hover:opacity-100"
         @click="remove(name)"
       >
-        <X :size="10" />
+        <X :size="9" />
       </button>
     </span>
 
@@ -87,7 +87,7 @@ function onKeydown(event) {
         type="text"
         placeholder="Add tag…"
         aria-label="Add tag"
-        class="placeholder:text-muted-foreground/40 text-muted-foreground w-24 bg-transparent text-base outline-none"
+        class="placeholder:text-muted-foreground/40 text-muted-foreground w-[90px] bg-transparent text-base outline-none"
         @focus="focused = true"
         @blur="focused = false"
         @keydown="onKeydown"
@@ -95,15 +95,15 @@ function onKeydown(event) {
 
       <ul
         v-if="focused && matches.length > 0"
-        class="glass absolute top-full left-0 z-30 mt-2 min-w-36 overflow-hidden rounded-2xl py-2"
+        class="dialog-surface absolute top-full left-0 z-30 mt-1.5 min-w-36 overflow-hidden rounded-[14px] p-1.5"
       >
         <li v-for="name in matches" :key="name">
           <button
             type="button"
-            class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-base transition-colors"
+            class="hover:bg-foreground/5 hover:text-foreground flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-base text-[#57534e] transition-colors"
             @mousedown.prevent="commit(name)"
           >
-            <Hash :size="10" :style="{ color: accentFrom }" />
+            <Hash :size="9" class="opacity-50" />
             {{ name }}
           </button>
         </li>

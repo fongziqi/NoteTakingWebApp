@@ -146,7 +146,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
             />
             <div
               v-if="colorPickerOpen"
-              class="dialog-surface absolute top-full left-0 z-20 mt-2 flex gap-2 rounded-2xl p-2"
+              class="dialog-surface absolute top-full left-0 z-20 mt-2 flex gap-2 rounded-[14px] p-2"
             >
               <button
                 v-for="gradient in NOTE_GRADIENTS"
@@ -263,7 +263,10 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
         class="absolute inset-0 z-30 grid place-items-center bg-[rgba(28,26,46,0.35)]"
         @click="cancelDelete"
       >
-        <div class="dialog-surface w-[340px] rounded-[20px] p-6" @click.stop>
+        <div
+          class="dialog-surface w-[340px] rounded-[20px] p-6 shadow-[0_20px_50px_rgba(5,150,105,0.25)]"
+          @click.stop
+        >
           <div class="mb-2 text-xl font-bold">Delete note?</div>
           <div class="text-muted-foreground text-base">
             This will permanently delete "{{ note.title || 'Untitled' }}". This can't be undone.

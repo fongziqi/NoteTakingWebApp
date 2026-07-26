@@ -149,13 +149,18 @@
       -1px -1px 4px rgba(255, 255, 255, 0.9);
   }
 
-  /* SURFACES.glass.dialogBg — modals and popovers (delete-confirm, pickers). */
+  /*
+   * SURFACES.glass.dialogBg — the suggestBoxStyle shadow (dropdowns,
+   * popovers: color picker, tag suggestions). The delete-confirm modal uses
+   * this same background/border but dialogCardStyle's own single-layer
+   * shadow, applied as a one-off override where it's used.
+   */
   .dialog-surface {
     background: rgba(255, 255, 255, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.8);
     box-shadow:
-      0 20px 50px var(--glow),
-      0 2px 8px var(--glow-soft);
+      0 16px 40px rgba(5, 150, 105, 0.18),
+      0 2px 8px rgba(5, 150, 105, 0.08);
   }
 
   .brand-fill {

@@ -56,7 +56,6 @@ Repo root is this directory. `✓` marks what Phase 0 built.
 ├── package.json                 ✓ workspaces: client, server
 ├── eslint.config.js             ✓
 ├── .nvmrc  .env.example         ✓
-├── design/                      ✓ imported Claude Design reference
 ├── client/
 │   ├── src/
 │   │   ├── main.js, App.vue     ✓

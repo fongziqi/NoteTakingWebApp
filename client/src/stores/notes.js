@@ -126,7 +126,18 @@ export const useNotesStore = defineStore('notes', () => {
     selectedId.value = id;
   }
 
+  /**
+   * A fresh note is never starred, archived, or tagged, so it can't actually
+   * live in the starred/archived view or under an active tag/search filter.
+   * Reset to a plain "All notes" browse first — otherwise the optimistic
+   * prepend below would show it somewhere it doesn't belong until the next
+   * fetch quietly dropped it.
+   */
   async function createNote() {
+    if (view.value !== 'all' || tagFilter.value !== null || searchQuery.value !== '') {
+      await setView('all');
+    }
+
     const { note } = await notesApi.create({ title: '', body: '' });
     notes.value = [note, ...notes.value];
     selectedId.value = note.id;

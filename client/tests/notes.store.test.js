@@ -145,6 +145,47 @@ describe('notes store — create and delete', () => {
     expect(store.selectedId).toBe(99);
   });
 
+  it('switches to "all" before creating, so the note is visible from the starred/archived view', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1, starred: true })]));
+    const store = useNotesStore();
+    await store.setView('starred');
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+
+    notesApi.create.mockResolvedValue({ note: makeNote({ id: 99, title: '' }) });
+    await store.createNote();
+
+    expect(store.view).toBe('all');
+    expect(store.notes[0].id).toBe(99);
+    expect(store.selectedId).toBe(99);
+  });
+
+  it('clears an active tag filter before creating too', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1, tags: ['philosophy'] })]));
+    const store = useNotesStore();
+    await store.setTagFilter('philosophy');
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+
+    notesApi.create.mockResolvedValue({ note: makeNote({ id: 99, title: '' }) });
+    await store.createNote();
+
+    expect(store.tagFilter).toBeNull();
+    expect(store.notes[0].id).toBe(99);
+  });
+
+  it('does not re-browse the list on create when already on "all" unfiltered', async () => {
+    // refreshCounts always makes exactly 3 calls (one per view, limit:1) — a
+    // 4th would mean createNote also re-ran a full fetchNotes unnecessarily.
+    notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 })]));
+    const store = useNotesStore();
+    await store.fetchNotes();
+    notesApi.list.mockClear();
+
+    notesApi.create.mockResolvedValue({ note: makeNote({ id: 99, title: '' }) });
+    await store.createNote();
+
+    expect(notesApi.list).toHaveBeenCalledTimes(3);
+  });
+
   it('removes a note immediately and moves the selection on', async () => {
     notesApi.list.mockResolvedValue(listOf([makeNote({ id: 1 }), makeNote({ id: 2 })]));
     notesApi.remove.mockResolvedValue(null);

@@ -148,7 +148,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
 
     <!-- Search box: shares the header row when expanded, its own row when collapsed. -->
     <div :class="sidebarOpen ? 'px-4 pt-5 pb-3' : 'px-4 pb-2'">
-      <div class="neu relative flex items-center gap-2 rounded-xl px-3 py-2">
+      <div class="neu relative flex items-center gap-2 rounded-[14px] px-[13px] py-[9px]">
         <Search :size="13" class="text-muted-foreground shrink-0" />
         <input
           v-model="queryInput"
@@ -164,12 +164,12 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
 
         <ul
           v-if="focused && isTagQuery && tagSuggestions.length > 0"
-          class="glass absolute top-full left-0 z-30 mt-2 min-w-40 overflow-hidden rounded-2xl py-2"
+          class="dialog-surface absolute top-full left-0 z-30 mt-1.5 min-w-40 overflow-hidden rounded-[14px] p-1.5"
         >
           <li v-for="name in tagSuggestions" :key="name">
             <button
               type="button"
-              class="text-muted-foreground hover:text-foreground hover:bg-primary/5 flex w-full items-center gap-2 px-3.5 py-2 text-left text-base transition-colors"
+              class="hover:bg-foreground/5 hover:text-foreground flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-base text-[#57534e] transition-colors"
               @mousedown.prevent="selectTagSuggestion(name)"
             >
               <Hash :size="10" />
@@ -179,7 +179,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
         </ul>
         <p
           v-if="focused && isTagQuery && tagSuggestions.length === 0"
-          class="glass absolute top-full left-0 z-30 mt-2 min-w-40 rounded-2xl px-3.5 py-2 text-base"
+          class="dialog-surface absolute top-full left-0 z-30 mt-1.5 min-w-40 rounded-[14px] px-2 py-1.5 text-base"
         >
           No matching tags
         </p>
@@ -232,20 +232,20 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
       <li v-for="note in notes.notes" :key="note.id">
         <button
           type="button"
-          class="relative w-full overflow-hidden rounded-2xl px-3.5 py-3 text-left transition-all"
+          class="relative w-full overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition-all hover:-translate-y-0.5"
           :class="
             notes.selectedId === note.id
-              ? 'bg-white/85 shadow-md ring-1 ring-white/80'
-              : 'bg-white/35 hover:bg-white/55'
+              ? 'border-white/85 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(255,255,255,0.7))] shadow-[0_8px_24px_rgba(5,150,105,0.18),0_2px_6px_rgba(5,150,105,0.1)]'
+              : 'border-white/50 bg-white/35 shadow-[0_2px_8px_rgba(5,150,105,0.05)] hover:bg-white/45'
           "
           @click="notes.select(note.id)"
         >
           <span
             v-if="notes.selectedId === note.id"
-            class="absolute top-0 bottom-0 left-0 w-1"
+            class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full"
             :style="{ background: `linear-gradient(180deg, ${note.colorFrom}, ${note.colorTo})` }"
           />
-          <div class="mb-1 flex items-start justify-between gap-2 pl-1">
+          <div class="flex items-start justify-between gap-1.5 pl-1.5">
             <span class="truncate text-base font-semibold">{{ note.title || 'Untitled' }}</span>
             <Star
               v-if="note.starred"
@@ -253,12 +253,12 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
               class="mt-0.5 shrink-0 fill-amber-400 text-amber-400"
             />
           </div>
-          <p class="text-muted-foreground mb-2.5 line-clamp-2 pl-1 text-sm leading-relaxed">
+          <p class="text-muted-foreground mt-[3px] truncate pl-1.5 text-sm leading-normal">
             {{ preview(note.body) }}
           </p>
-          <div class="flex items-center gap-2 pl-1">
-            <Clock :size="10" class="text-muted-foreground/50" />
-            <span class="text-muted-foreground/70 text-xs">
+          <div class="mt-[9px] flex items-center gap-1.5 pl-1.5">
+            <Clock :size="9" class="text-foreground/35 shrink-0" />
+            <span class="text-foreground/45 text-xs">
               {{ formatRelative(note.updatedAt) }}
             </span>
             <span class="ml-auto flex min-w-0 gap-1">
@@ -267,9 +267,9 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
                 :key="name"
                 class="max-w-20 truncate rounded-lg px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap"
                 :style="{
-                  background: `${note.colorFrom}1f`,
+                  background: `${note.colorFrom}18`,
                   color: note.colorFrom,
-                  border: `1px solid ${note.colorFrom}33`,
+                  border: `1px solid ${note.colorFrom}30`,
                 }"
               >
                 #{{ name }}

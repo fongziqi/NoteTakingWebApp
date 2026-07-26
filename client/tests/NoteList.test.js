@@ -81,6 +81,15 @@ describe('NoteList', () => {
     expect(wrapper.find('.fill-amber-400').exists()).toBe(true);
   });
 
+  it('hides the star badge in the archived view even for a starred note', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ starred: true, archived: true })]));
+    await store.setView('archived');
+
+    const wrapper = mount(NoteList);
+
+    expect(wrapper.find('.fill-amber-400').exists()).toBe(false);
+  });
+
   it('shows a view-specific empty state', async () => {
     notesApi.list.mockResolvedValue(listOf([]));
     await store.fetchNotes();

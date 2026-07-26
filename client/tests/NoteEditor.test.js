@@ -130,6 +130,15 @@ describe('NoteEditor', () => {
     expect(notesApi.update).toHaveBeenCalledWith(1, { starred: true });
   });
 
+  it('hides the star button for an archived note', async () => {
+    notesApi.list.mockResolvedValue(listOf([makeNote({ archived: true })]));
+    await store.fetchNotes();
+    const wrapper = mount(NoteEditor);
+
+    expect(wrapper.find('button[title="Star"]').exists()).toBe(false);
+    expect(wrapper.find('button[title="Unstar"]').exists()).toBe(false);
+  });
+
   it('asks for confirmation before deleting, rather than deleting immediately', async () => {
     notesApi.remove.mockResolvedValue(null);
     const wrapper = mount(NoteEditor);

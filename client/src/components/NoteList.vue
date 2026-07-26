@@ -248,7 +248,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
           <div class="flex items-start justify-between gap-1.5 pl-1.5">
             <span class="truncate text-base font-semibold">{{ note.title || 'Untitled' }}</span>
             <Star
-              v-if="note.starred"
+              v-if="note.starred && notes.view !== 'archived'"
               :size="11"
               class="mt-0.5 shrink-0 fill-amber-400 text-amber-400"
             />

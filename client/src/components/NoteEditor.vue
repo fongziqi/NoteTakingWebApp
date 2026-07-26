@@ -187,6 +187,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
 
         <div class="flex shrink-0 items-center gap-1">
           <button
+            v-if="!note.archived"
             type="button"
             :title="note.starred ? 'Unstar' : 'Star'"
             class="playful neu-raised rounded-xl p-[9px] transition-colors"

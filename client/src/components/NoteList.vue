@@ -97,7 +97,7 @@ const segments = [
 const segmentIndex = computed(() => segments.findIndex((s) => s.id === notes.view));
 const segmentHighlightStyle = computed(() => ({
   width: 'calc(33.333% - 2.67px)',
-  transform: `translateX(calc(${segmentIndex.value * 100}% + ${segmentIndex.value * 4}px))`,
+  transform: `translateX(calc(${segmentIndex.value * 100}% + ${segmentIndex.value * 2}px))`,
 }));
 
 /** The tag-filter chip only appears in collapsed mode — the sidebar's own tag
@@ -117,14 +117,14 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
         type="button"
         title="Expand sidebar"
         aria-label="Expand sidebar"
-        class="text-muted-foreground hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
+        class="neu-raised text-muted-foreground hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
         @click="emit('expand-sidebar')"
       >
         <ChevronRight :size="13" />
       </button>
-      <div class="neu relative flex flex-1 gap-0.5 rounded-xl p-1">
+      <div class="neu-raised relative flex flex-1 gap-0.5 rounded-xl p-[3px]">
         <div
-          class="bg-primary/15 absolute top-1 bottom-1 rounded-lg transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
+          class="bg-primary/[0.14] absolute top-[3px] left-[3px] h-7 rounded-[9px] transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
           :style="segmentHighlightStyle"
         />
         <button
@@ -133,7 +133,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
           type="button"
           :title="seg.label"
           :aria-label="seg.label"
-          class="relative z-10 flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors"
+          class="relative z-10 flex h-7 flex-1 items-center justify-center rounded-[9px] transition-colors"
           :class="notes.view === seg.id ? 'text-primary' : 'text-muted-foreground'"
           @click="notes.setView(seg.id)"
         >
@@ -285,7 +285,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
       type="button"
       title="New note"
       aria-label="New note"
-      class="playful brand-fill absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white"
+      class="playful brand-fill absolute right-4 bottom-4 z-10 flex h-[38px] w-[38px] items-center justify-center rounded-[16px] text-white shadow-[4px_6px_16px_rgba(5,150,105,0.28)]"
       @click="emit('create')"
     >
       <Plus :size="14" :stroke-width="2.5" />

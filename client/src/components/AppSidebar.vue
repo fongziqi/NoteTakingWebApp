@@ -59,7 +59,7 @@ async function onDeleteTag(tag) {
           type="button"
           title="Collapse sidebar"
           aria-label="Collapse sidebar"
-          class="text-muted-foreground hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
+          class="neu-raised text-muted-foreground hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
           @click="emit('collapse')"
         >
           <ChevronLeft :size="13" />

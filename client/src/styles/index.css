@@ -137,6 +137,18 @@
       0 1px 3px rgba(5, 150, 105, 0.06);
   }
 
+  /*
+   * SURFACES.glass "soft" raised shadow (roundIconBtnBase / viewSegmentStyle
+   * in the source) — an embossed, non-inset shadow. Distinct from .neu,
+   * which is the pressed-in look used for text inputs and the textarea.
+   */
+  .neu-raised {
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow:
+      2px 2px 6px var(--glow-soft),
+      -1px -1px 4px rgba(255, 255, 255, 0.9);
+  }
+
   /* SURFACES.glass.dialogBg — modals and popovers (delete-confirm, pickers). */
   .dialog-surface {
     background: rgba(255, 255, 255, 0.92);

@@ -5,6 +5,8 @@ search. Vue 3 (Composition API + Pinia) on the frontend, Express 5 on the
 backend, SQLite for storage. Everything in plain JavaScript (ES6+,
 `async`/`await`), no TypeScript.
 
+**Live:** https://notetakingwebapp-production.up.railway.app
+
 ## Stack
 
 - **Client**: Vue 3, Pinia, Vue Router, Tailwind CSS v4, Vite.

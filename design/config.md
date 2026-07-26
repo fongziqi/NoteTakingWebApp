@@ -28,13 +28,29 @@ pulled directly from the file's `THEMES` / `SURFACES` / `MOTIONS` objects.
 from: #059669, to: #65a30d
 tint base: rgb(5,150,105)   — used at low opacity for glows/tints/active states
 background mesh: linear-gradient(135deg,#ecfdf5 0%,#f0fdf4 30%,#f7fee7 55%,#eff6ff 80%,#ecfeff 100%)
-blob 1: rgba(52,211,153,0.32)
-blob 2: rgba(163,230,53,0.26)
-blob 3: rgba(45,212,191,0.22)
+blob 1: rgba(52,211,153,0.32)   — rendered at 0.4 (see "stronger" tweak below)
+blob 2: rgba(163,230,53,0.26)   — rendered at 0.33
+blob 3: rgba(45,212,191,0.22)   — rendered at 0.28
 ```
 
 This **replaces** the invented `#2f7d55 → #6ba368` palette locked earlier in
 this file — that palette is wrong, superseded, do not use it.
+
+**2026-07-26 — blob layer restored, then intensified.** The three blurred
+`blob1/2/3` circles (`NotesView.vue`, 460/380/340px, `blur(70px)`, exact
+source positions) had never actually been implemented — the background was
+the flat 5-stop gradient only, with zero blob presence. Added them at the
+source's exact colors first, then bumped each blob's opacity ~25% above that
+per an explicit "make the background stronger" request (values above).
+
+**2026-07-26 — shadows intensified.** Same request, same session: `--glow`
+0.35→0.48 and `--glow-soft` 0.08→0.15 (`index.css`), which cascade into
+`.glass`/`.neu`/`.neu-raised`/`.brand-fill` automatically; `.dialog-surface`
+and the hardcoded per-component shadows (note cards, floating new-note
+button, empty-state icon, delete-confirm modal) bumped by a comparable
+factor by hand since they don't reference the variables. This is a
+deliberate deviation from the source's exact shadow values, not a fidelity
+fix — kept in the same tint/hue, just more pronounced.
 
 ## Surface: glass (exact, from `SURFACES.glass`)
 

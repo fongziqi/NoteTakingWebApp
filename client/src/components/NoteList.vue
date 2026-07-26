@@ -235,8 +235,8 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
           class="relative w-full overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition-all hover:-translate-y-0.5"
           :class="
             notes.selectedId === note.id
-              ? 'border-white/85 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(255,255,255,0.7))] shadow-[0_8px_24px_rgba(5,150,105,0.18),0_2px_6px_rgba(5,150,105,0.1)]'
-              : 'border-white/50 bg-white/35 shadow-[0_2px_8px_rgba(5,150,105,0.05)] hover:bg-white/45'
+              ? 'border-white/85 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(255,255,255,0.7))] shadow-[0_10px_30px_rgba(5,150,105,0.26),0_3px_8px_rgba(5,150,105,0.15)]'
+              : 'border-white/50 bg-white/35 shadow-[0_3px_10px_rgba(5,150,105,0.09)] hover:bg-white/45'
           "
           @click="notes.select(note.id)"
         >
@@ -285,7 +285,7 @@ const showTagChip = computed(() => !props.sidebarOpen && !!notes.tagFilter);
       type="button"
       title="New note"
       aria-label="New note"
-      class="playful brand-fill absolute right-4 bottom-4 z-10 flex h-[38px] w-[38px] items-center justify-center rounded-[16px] text-white shadow-[4px_6px_16px_rgba(5,150,105,0.28)]"
+      class="playful brand-fill absolute right-4 bottom-4 z-10 flex h-[38px] w-[38px] items-center justify-center rounded-[16px] text-white shadow-[5px_8px_20px_rgba(5,150,105,0.38)]"
       @click="emit('create')"
     >
       <Plus :size="14" :stroke-width="2.5" />

@@ -59,8 +59,13 @@
 :root {
   /* Brand gradient and tint, derived from THEMES.forest. */
   --brand-gradient: linear-gradient(135deg, #059669 0%, #65a30d 100%);
-  --glow: rgba(5, 150, 105, 0.35);
-  --glow-soft: rgba(5, 150, 105, 0.08);
+  /*
+   * Bumped above the source's exact 0.35/0.08 per an explicit "make the
+   * shadows stronger" request (2026-07-26) — a deliberate tweak, not a
+   * fidelity fix. See design/config.md.
+   */
+  --glow: rgba(5, 150, 105, 0.48);
+  --glow-soft: rgba(5, 150, 105, 0.15);
 
   /* MOTIONS.playful, exact. */
   --motion-duration: 0.15s;
@@ -124,7 +129,7 @@
     background: rgba(255, 255, 255, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.7);
     box-shadow:
-      0 8px 32px var(--glow-soft),
+      0 10px 40px var(--glow-soft),
       0 1px 0 rgba(255, 255, 255, 0.8) inset;
   }
 
@@ -132,9 +137,9 @@
   .neu {
     background: rgba(255, 255, 255, 0.6);
     box-shadow:
-      inset 3px 3px 8px var(--glow-soft),
-      inset -2px -2px 6px rgba(255, 255, 255, 0.9),
-      0 1px 3px rgba(5, 150, 105, 0.06);
+      inset 4px 4px 11px var(--glow-soft),
+      inset -3px -3px 8px rgba(255, 255, 255, 0.9),
+      0 2px 6px rgba(5, 150, 105, 0.1);
   }
 
   /*
@@ -145,8 +150,8 @@
   .neu-raised {
     background: rgba(255, 255, 255, 0.6);
     box-shadow:
-      2px 2px 6px var(--glow-soft),
-      -1px -1px 4px rgba(255, 255, 255, 0.9);
+      3px 3px 9px var(--glow-soft),
+      -2px -2px 6px rgba(255, 255, 255, 0.9);
   }
 
   /*
@@ -159,8 +164,8 @@
     background: rgba(255, 255, 255, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.8);
     box-shadow:
-      0 16px 40px rgba(5, 150, 105, 0.18),
-      0 2px 8px rgba(5, 150, 105, 0.08);
+      0 20px 48px rgba(5, 150, 105, 0.26),
+      0 3px 10px rgba(5, 150, 105, 0.13);
   }
 
   .brand-fill {

@@ -38,7 +38,29 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex h-screen overflow-hidden">
+  <div class="relative flex h-screen overflow-hidden">
+    <!--
+      The source's mesh background layers three blurred color blobs over the
+      base gradient (THEMES.forest.blob1/2/3) — this was previously missing
+      entirely. Opacities bumped ~25% above the source's own values per an
+      explicit "make the background stronger" request; see design/config.md.
+    -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -top-[120px] -left-[120px] h-[460px] w-[460px] rounded-full blur-[70px]"
+      style="background: rgba(52, 211, 153, 0.4)"
+    />
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-[30%] -right-[80px] h-[380px] w-[380px] rounded-full blur-[70px]"
+      style="background: rgba(163, 230, 53, 0.33)"
+    />
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -bottom-[80px] left-[32%] h-[340px] w-[340px] rounded-full blur-[70px]"
+      style="background: rgba(45, 212, 191, 0.28)"
+    />
+
     <AppSidebar
       :open="sidebarOpen"
       @create="onCreate"

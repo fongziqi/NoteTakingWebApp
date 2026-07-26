@@ -118,7 +118,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
   <main class="relative flex min-w-0 flex-1 flex-col overflow-hidden">
     <div v-if="!note" class="flex flex-1 flex-col items-center justify-center gap-[18px]">
       <div
-        class="flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-white/70 shadow-[6px_6px_18px_rgba(5,150,105,0.15),-4px_-4px_12px_rgba(255,255,255,0.9)]"
+        class="flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-white/70 shadow-[8px_8px_22px_rgba(5,150,105,0.22),-4px_-4px_14px_rgba(255,255,255,0.9)]"
       >
         <FileText :size="26" class="text-foreground/50" :stroke-width="1.5" />
       </div>
@@ -262,7 +262,7 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocumentMousedown)
         @click="cancelDelete"
       >
         <div
-          class="dialog-surface w-[340px] rounded-[20px] p-6 shadow-[0_20px_50px_rgba(5,150,105,0.25)]"
+          class="dialog-surface w-[340px] rounded-[20px] p-6 shadow-[0_24px_60px_rgba(5,150,105,0.34)]"
           @click.stop
         >
           <div class="mb-2 text-xl font-bold">Delete note?</div>

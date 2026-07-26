@@ -108,7 +108,7 @@ export async function listNotes(
   const rows = await db.all(
     `SELECT * FROM notes
      WHERE user_id = ? ${filter} ${tagClause} ${tagQueryClause} ${searchClause}
-     ORDER BY updated_at DESC, id DESC
+     ORDER BY starred DESC, updated_at DESC, id DESC
      LIMIT ? OFFSET ?`,
     userId,
     ...params,
@@ -180,6 +180,13 @@ export async function updateNote(db, userId, id, patch = {}) {
       throw ApiError.validation({ colorFrom: 'colorFrom and colorTo must be sent together' });
     }
     assertKnownGradientPair(patch.colorFrom, patch.colorTo);
+  }
+
+  // Archiving clears starred, so it can't resurface after an unarchive — the
+  // note stays "not starred" rather than silently remembering a star that
+  // was hidden the whole time it was archived.
+  if (patch.archived === true) {
+    patch = { ...patch, starred: false };
   }
 
   const entries = Object.entries(patch).filter(([key]) => key in PATCHABLE);

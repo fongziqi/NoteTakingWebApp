@@ -168,6 +168,17 @@ describe('PATCH /api/notes/:id', () => {
     expect(archived.body.note.archived).toBe(true);
   });
 
+  it('clears starred when archiving, so it stays cleared after unarchiving', async () => {
+    const { body } = await createNote(alice, { title: 'Starred favorite' });
+    await alice.patch(`/api/notes/${body.note.id}`).send({ starred: true });
+
+    const archived = await alice.patch(`/api/notes/${body.note.id}`).send({ archived: true });
+    expect(archived.body.note.starred).toBe(false);
+
+    const unarchived = await alice.patch(`/api/notes/${body.note.id}`).send({ archived: false });
+    expect(unarchived.body.note.starred).toBe(false);
+  });
+
   it('rejects a non-boolean starred with 422', async () => {
     const { body } = await createNote(alice);
 
@@ -254,6 +265,18 @@ describe('GET /api/notes', () => {
     const ids = body.data.map((note) => note.id);
 
     expect(ids.indexOf(second.body.note.id)).toBeLessThan(ids.indexOf(first.body.note.id));
+  });
+
+  it('pins starred notes above more recently updated ones', async () => {
+    const older = await createNote(alice, { title: 'Older, starred' });
+    await alice.patch(`/api/notes/${older.body.note.id}`).send({ starred: true });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const newer = await createNote(alice, { title: 'Newer, unstarred' });
+
+    const { body } = await alice.get('/api/notes');
+    const ids = body.data.map((note) => note.id);
+
+    expect(ids.indexOf(older.body.note.id)).toBeLessThan(ids.indexOf(newer.body.note.id));
   });
 
   it('honours limit and offset', async () => {

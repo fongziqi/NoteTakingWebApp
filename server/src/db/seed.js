@@ -95,9 +95,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const result = await seed(db);
     if (result.seeded) {
-      console.warn(`Seeded demo account (${DEMO_EMAIL} / ${DEMO_PASSWORD}) with ${SEED_NOTES.length} notes.`);
+      console.log(`Seeded demo account (${DEMO_EMAIL} / ${DEMO_PASSWORD}) with ${SEED_NOTES.length} notes.`);
     } else {
-      console.warn(`Demo account already exists (${DEMO_EMAIL}) — nothing to do.`);
+      console.log(`Demo account already exists (${DEMO_EMAIL}) — nothing to do.`);
     }
   } finally {
     await db.close();

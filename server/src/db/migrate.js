@@ -68,9 +68,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const applied = await migrate(db);
     if (applied.length === 0) {
-      console.warn('Migrations: already up to date.');
+      console.log('Migrations: already up to date.');
     } else {
-      console.warn(`Migrations applied:\n${applied.map((n) => `  • ${n}`).join('\n')}`);
+      console.log(`Migrations applied:\n${applied.map((n) => `  • ${n}`).join('\n')}`);
     }
   } finally {
     await db.close();

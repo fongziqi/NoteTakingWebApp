@@ -1,0 +1,111 @@
+# Noted?
+
+A multi-user note-taking app — notes with starring, archiving, tags, and
+search. Vue 3 (Composition API + Pinia) on the frontend, Express 5 on the
+backend, SQLite for storage. Everything in plain JavaScript (ES6+,
+`async`/`await`), no TypeScript.
+
+## Stack
+
+- **Client**: Vue 3, Pinia, Vue Router, Tailwind CSS v4, Vite.
+- **Server**: Express 5, `sqlite`/`sqlite3` (WAL mode), Zod validation,
+  bcrypt + signed session cookies for auth, `express-rate-limit`, `helmet`.
+- **Tests**: Vitest (+ Vue Test Utils on the client, Supertest on the server).
+
+See [`plan.md`](plan.md) for the full build plan and phase history, and
+[`design/config.md`](design/config.md) for exact design tokens and where this
+app deliberately differs from its design source.
+
+## Prerequisites
+
+- Node 22+ (see `engines` in `package.json`)
+- npm (this repo is an npm workspaces monorepo — `client/` and `server/`)
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Open `.env` and set at least `SESSION_SECRET` to a real random value:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+The defaults for everything else (`PORT`, `DATABASE_PATH`, `CLIENT_ORIGIN`,
+`SESSION_TTL_DAYS`) work as-is for local development. See the comments in
+`.env.example` for what each one does.
+
+Then bring the database up to date:
+
+```bash
+npm run migrate
+```
+
+Optionally, seed a demo account with some sample notes (starred, archived,
+and tagged, so every view has something in it):
+
+```bash
+npm run --workspace server seed
+```
+
+This creates `demo@noted.app` / `demo12345`. Safe to re-run — it's a no-op
+if that account already exists.
+
+## Running it
+
+```bash
+npm run dev
+```
+
+Starts the Vite dev server (`http://localhost:5173`, with hot reload) and
+the API (`http://localhost:3000`) together. The client's dev server proxies
+`/api/*` to the backend, so requests are same-origin locally and cookies just
+work without any CORS configuration.
+
+Register a new account from the sign-up screen, or log in with the seeded
+demo account above.
+
+## Testing
+
+```bash
+npm test
+```
+
+Runs both workspaces' Vitest suites. Each server test file gets its own
+throwaway temp SQLite database (see `server/tests/setup.js`), so tests never
+touch the file configured in `.env`.
+
+```bash
+npm run lint
+```
+
+ESLint (flat config) across both workspaces; Prettier handles all formatting
+separately (`npm run format`), so lint never argues about style.
+
+## Deploying
+
+```bash
+npm run build
+npm start --workspace server
+```
+
+`npm run build` builds the client into `client/dist`. Once that exists, the
+server serves it directly — static assets, plus an SPA fallback so
+client-side routes work on a hard refresh — alongside the API, from a single
+Node process on one port. No separate static host or reverse proxy needed.
+Set `CLIENT_ORIGIN` to wherever the app is actually served from if it's not
+`localhost` (used for the CORS allow-list; harmless to leave as-is when the
+client and API share an origin, which they do in this single-process setup).
+
+## Project structure
+
+```
+client/   Vue 3 SPA (Pinia stores, components, views)
+server/   Express API (routes → services → SQLite, migrations in
+          server/src/db/migrations/, numbered and applied in order)
+plan.md   Build plan, phase-by-phase status, and open decisions
+design/   Design-fidelity notes against the canonical Claude Design source
+```

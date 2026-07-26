@@ -58,8 +58,14 @@ COPY --from=build /app/client/dist ./client/dist
 # SESSION_SECRET has no safe default in production — the server refuses
 # nothing today, so this is a reminder, not an enforced check; set it with
 # `docker run -e SESSION_SECRET=...` (see README.md).
+#
+# No VOLUME instruction here on purpose: Railway rejects it at build time
+# ("use Railway Volumes instead"), and it's not needed for correctness —
+# whatever actually gets mounted at /app/server/data at runtime (a `docker
+# run -v`, a Railway Volume, whatever) works the same either way. VOLUME
+# would only matter for `docker run` with no external mount specified at
+# all, which isn't how this image is meant to be run in production.
 RUN mkdir -p /app/server/data && chown -R noted:noted /app/server/data
-VOLUME ["/app/server/data"]
 
 EXPOSE 3000
 USER noted
